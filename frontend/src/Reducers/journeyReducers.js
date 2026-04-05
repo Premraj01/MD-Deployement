@@ -18,6 +18,9 @@ export const journeyListReducer = (state = { journeys: [] }, action) => {
       return {
         loading: false,
         journeys: action.payload.journeys,
+        page: action.payload.page,
+        pages: action.payload.pages,
+        totalCount: action.payload.totalCount,
         pendingJourneyCount: action.payload.pendingJourneyCount,
         acceptedJourneyCount: action.payload.acceptedJourneyCount,
         rejectedJourneyCount: action.payload.rejectedJourneyCount,

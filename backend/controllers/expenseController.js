@@ -1,7 +1,7 @@
 import asyncHandler from "express-async-handler";
 import moment from "moment";
 import Driver from "../models/driverModel.js";
-import Expense from "../models/expenseModal.js";
+import Expense from "../models/expenseModel.js";
 
 const addJourneyExpense = asyncHandler(async (req, res) => {
   const driverId = req.params.id;
@@ -117,42 +117,59 @@ const updateExpenseDepartment = asyncHandler(async (req, res) => {
 });
 
 const getExpense = asyncHandler(async (req, res) => {
-  let expenses;
+  const pageSize = Number(req.query.pageSize) || 10;
+  const page = Number(req.query.page) || 1;
   const start = req.query.startDate;
   const end = req.query.endDate;
 
+  const conditions = [];
+
   if (req.query.keyword) {
-    expenses = await Expense.find(
-      req.query.keyword
-        ? {
-            $or: [
-              { "driver.firstName": new RegExp(req.query.keyword, "i") },
-              { "driver.lastName": new RegExp(req.query.keyword, "i") },
-            ],
-          }
-        : {}
-    );
-  } else if (start !== "" && end !== "") {
-    console.log(start, end);
-    expenses = await Expense.find({
+    conditions.push({
+      $or: [
+        { "driver.firstName": new RegExp(req.query.keyword, "i") },
+        { "driver.lastName": new RegExp(req.query.keyword, "i") },
+      ],
+    });
+  }
+
+  if (req.query.status) {
+    const statusValue =
+      req.query.status === "submitted" ? "pending" : req.query.status;
+    conditions.push({ status: statusValue });
+  }
+
+  if (req.query.expenseType) {
+    conditions.push({ expenseType: req.query.expenseType });
+  }
+
+  if (start && start !== "" && end && end !== "") {
+    conditions.push({
       date: {
         $gte: moment(start).toISOString(),
         $lte: moment(end).toISOString(),
       },
     });
-    console.log(expenses);
-  } else {
-    expenses = await Expense.find({});
+  } else if (req.query.date && req.query.date !== "") {
+    const dayStart = moment(req.query.date).startOf("day").toISOString();
+    const dayEnd = moment(req.query.date).endOf("day").toISOString();
+    conditions.push({ date: { $gte: dayStart, $lte: dayEnd } });
   }
 
-  if (expenses) {
-    res.json(expenses);
-  } else {
-    res.status(401).json({
-      type: "Error",
-      message: "Cannot fetch expenses..!",
-    });
-  }
+  const filter = conditions.length > 0 ? { $and: conditions } : {};
+
+  const totalCount = await Expense.countDocuments(filter);
+  const expenses = await Expense.find(filter)
+    .sort({ date: -1 })
+    .limit(pageSize)
+    .skip(pageSize * (page - 1));
+
+  res.json({
+    expenses,
+    page,
+    pages: Math.ceil(totalCount / pageSize),
+    totalCount,
+  });
 });
 
 const deleteExpenseById = asyncHandler(async (req, res) => {

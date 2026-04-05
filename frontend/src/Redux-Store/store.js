@@ -26,6 +26,7 @@ import {
   driverUpdateReducers,
 } from "../Reducers/driverReducers";
 import {
+  addExpenseReducer,
   expenseListReducer,
   updateDepartmentReducer,
 } from "../Reducers/expenseReducers";
@@ -48,10 +49,10 @@ const reducer = combineReducers({
   carForm: carFormReducer,
   carMaintenanceDetails: carMaintenanceDetailsReducer,
   carUpdateMaintenance: carUpdateMaintenanceReducer,
+  addExpense: addExpenseReducer,
   expenseList: expenseListReducer,
   updateDepartment: updateDepartmentReducer,
   layout: LayoutReducer,
-  adminLogin: adminLoginReducer,
 });
 
 const adminInfoFromStorage = localStorage.getItem("adminInfo")

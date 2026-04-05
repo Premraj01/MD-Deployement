@@ -12,71 +12,54 @@ const carSchema = mongoose.Schema({
   },
   carRCTCNo: {
     type: String,
-    // required: true,
   },
   carRCTCImage: {
     type: String,
-    // required: true,
   },
   RCNumber: {
     type: String,
-    // required: true,
   },
   RCBookImage: {
     type: String,
-    // required: true,
   },
   PUCNumber: {
     type: String,
-    // required: true,
   },
   PUCImage: {
     type: String,
-    // required: true,
   },
   PUCStartDate: {
     type: String,
-    // required: true,
   },
   PUCEndDate: {
     type: String,
-    // required: true,
   },
   insuranceNumber: {
     type: String,
-    // required: true,
   },
   insuranceImage: {
     type: String,
-    // required: true,
   },
   insuranceStartDate: {
     type: String,
-    // required: true,
   },
   insuranceEndDate: {
     type: String,
-    // required: true,
   },
   carFitnessImage: {
     type: String,
-    // required: true,
   },
   carFitnessStartDate: {
     type: String,
-    // required: true,
   },
   carFitnessEndDate: {
     type: String,
-    // required: true,
   },
   carPurchaseInvoice: {
     type: String,
-    // required: true,
   },
   carPurchaseInvoiceDate: {
     type: String,
-    // required: true,
   },
   carStatus: {
     type: Boolean,

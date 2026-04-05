@@ -16,6 +16,14 @@ import {
 import { Typography } from "../../../components/Wrappers/Wrappers";
 import { displayDateFormate } from "../../../Services/DateFormate";
 import useStyles from "../../dashboard/styles";
+import { Remove as HorizontalRuleIcon } from "@material-ui/icons";
+
+const displayValue = (value) =>
+  value !== undefined && value !== null && value !== "" ? (
+    value
+  ) : (
+    <HorizontalRuleIcon style={{ color: "#bdbdbd", fontSize: 18 }} />
+  );
 
 const HistoryTable = ({ journeys, car, loading, carLoading }) => {
   var classes = useStyles();
@@ -94,20 +102,34 @@ const HistoryTable = ({ journeys, car, loading, carLoading }) => {
                     return (
                       <TableRow key={j._id}>
                         <TableCell>
-                          {displayDateFormate(j.journey.journeyDate)}
+                          {displayValue(
+                            displayDateFormate(j.journey.journeyDate),
+                          )}
                         </TableCell>
                         <TableCell>
-                          {j.journey.startDestination.replace(",", " ")}
+                          {displayValue(
+                            j.journey.startDestination?.replace(",", " "),
+                          )}
                         </TableCell>
-                        <TableCell>{j.journey.startReading}</TableCell>
-                        <TableCell>{j.journey.endReading}</TableCell>
                         <TableCell>
-                          {j.journey.endReading - j.journey.startReading}
+                          {displayValue(j.journey.startReading)}
+                        </TableCell>
+                        <TableCell>
+                          {displayValue(j.journey.endReading)}
+                        </TableCell>
+                        <TableCell>
+                          {j.journey.endReading && j.journey.startReading ? (
+                            j.journey.endReading - j.journey.startReading
+                          ) : (
+                            <HorizontalRuleIcon
+                              style={{ color: "#bdbdbd", fontSize: 18 }}
+                            />
+                          )}
                         </TableCell>
 
-                        <TableCell>10</TableCell>
-                        <TableCell>8</TableCell>
-                        <TableCell>10</TableCell>
+                        <TableCell>{displayValue(10)}</TableCell>
+                        <TableCell>{displayValue(8)}</TableCell>
+                        <TableCell>{displayValue(10)}</TableCell>
                       </TableRow>
                     );
                   }

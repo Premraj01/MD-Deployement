@@ -38,6 +38,7 @@ export const driversListReducer = (state = { drivers: [] }, action) => {
         drivers: action.payload.drivers,
         pages: action.payload.pages,
         page: action.payload.page,
+        totalCount: action.payload.totalCount,
       };
     case DRIVER_LIST_FAIL:
       return { loading: false, error: action.payload };

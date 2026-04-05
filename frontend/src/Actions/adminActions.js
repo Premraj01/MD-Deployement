@@ -22,7 +22,7 @@ export const login = (mobileNumber, password) => async (dispatch) => {
     const { data } = await axios.post(
       `${AppConst.BASE_URL}/api/admin/login`,
       { mobileNumber, password },
-      config
+      config,
     );
 
     dispatch({
@@ -44,7 +44,5 @@ export const login = (mobileNumber, password) => async (dispatch) => {
 
 export const logout = () => (dispatch) => {
   localStorage.removeItem("adminInfo");
-
-  localStorage.setItem("loading", JSON.stringify(true));
   dispatch({ type: ADMIN_LOGOUT });
 };

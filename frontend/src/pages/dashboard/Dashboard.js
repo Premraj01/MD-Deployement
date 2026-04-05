@@ -1,12 +1,17 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Box, Grid, InputBase } from "@material-ui/core";
+import {
+  Box,
+  Grid,
+  IconButton,
+  InputAdornment,
+  MenuItem,
+} from "@material-ui/core";
 import CountUp from "react-countup";
 
 // styles
 import useStyles from "./styles";
-import { Search as SearchIcon } from "@material-ui/icons";
-import classNames from "classnames";
+import { Search as SearchIcon, Clear as ClearIcon } from "@material-ui/icons";
 // components
 import Widget from "../../components/Widget/Widget";
 import PageTitle from "../../components/PageTitle/PageTitle";
@@ -16,11 +21,14 @@ import { useEffect } from "react";
 import { getJourneyList } from "../../Actions/journeyActions";
 import { getCarList } from "../../Actions/carActions";
 import { getDriversList } from "../../Actions/driverActions";
-import { Skeleton } from "@mui/material";
+import { Skeleton, TextField, Autocomplete } from "@mui/material";
 
 export default function Dashboard(props) {
-  var [isSearchOpen, setSearchOpen] = useState(false);
   const [keyword, setKeyword] = useState("");
+  const [statusFilter, setStatusFilter] = useState("submitted");
+  const [driverFilter, setDriverFilter] = useState(null);
+  const [carFilter, setCarFilter] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const [assignedCar, setAssignedCar] = useState(0);
   const [unAssignedCar, setUnAssignedCar] = useState(0);
   const [occupiedDrivers, setOccupiedDrivers] = useState(0);
@@ -42,11 +50,28 @@ export default function Dashboard(props) {
   } = journeyList;
 
   useEffect(() => {
-    dispatch(getCarList());
-    dispatch(getJourneyList());
-    dispatch(getDriversList());
-    calculateCount();
+    dispatch(getCarList("", 1, 1000, ""));
+    dispatch(getDriversList("", 1, 1000, ""));
   }, [dispatch]);
+
+  useEffect(() => {
+    dispatch(
+      getJourneyList(
+        keyword,
+        currentPage,
+        10,
+        statusFilter,
+        driverFilter?._id || "",
+        carFilter?.carNumber || "",
+      ),
+    );
+  }, [dispatch, keyword, currentPage, statusFilter, driverFilter, carFilter]);
+
+  useEffect(() => {
+    if (cars?.length > 0 || drivers?.length > 0) {
+      calculateCount();
+    }
+  }, [cars, drivers]);
 
   const calculateCount = () => {
     let assignedCarCnt = 0;
@@ -65,12 +90,10 @@ export default function Dashboard(props) {
     let freeCnt = 0;
     let activeDriverCnt = 0;
     drivers.map((d) => {
-      if (d.carId?.length > 0) {
+      if (d.carId && d.carId.length > 0) {
         occupiedCnt++;
       } else {
-        if (d.carId?.length < 0) {
-          freeCnt++;
-        }
+        freeCnt++;
       }
       if (d.status === "active") {
         activeDriverCnt++;
@@ -80,6 +103,24 @@ export default function Dashboard(props) {
     setActiveDrivers(activeDriverCnt);
     setFreeDrivers(freeCnt);
   };
+
+  const driverOptions = useMemo(() => {
+    if (!drivers) return [];
+    return drivers.map((d) => ({
+      _id: d._id,
+      label: `${d.firstName} ${d.lastName}`,
+    }));
+  }, [drivers]);
+
+  const carOptions = useMemo(() => {
+    if (!cars) return [];
+    return cars.map((c) => ({
+      _id: c._id,
+      label: `${c.carName} - ${c.carNumber}`,
+      carNumber: c.carNumber,
+    }));
+  }, [cars]);
+
   return (
     <>
       <PageTitle title="Dashboard" />
@@ -220,7 +261,6 @@ export default function Dashboard(props) {
                   <Grid item xs={12}>
                     <Typography size="xl" weight="medium" noWrap>
                       <CountUp end={pendingJourneyCount} duration={1} />
-                      {/* {pendingJourneyCount} */}
                     </Typography>
                   </Grid>
                 </Grid>
@@ -255,49 +295,148 @@ export default function Dashboard(props) {
 
         <Grid item xs={12}>
           <Widget
-            style={{
-              height: "800px",
-            }}
+            style={{ height: "calc(100vh - 120px)" }}
             header={
-              <div className={classes.mainChartHeader}>
-                <Typography
-                  variant="h5"
-                  color="text"
-                  colorBrightness="secondary"
-                >
-                  Pending Approval Trip
-                </Typography>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 16,
+                  width: "100%",
+                  flexWrap: "wrap",
+                }}
+              >
+                <TextField
+                  label="Search"
+                  placeholder="Name, status, etc..."
+                  variant="outlined"
+                  size="small"
+                  value={keyword}
+                  onChange={(e) => {
+                    setKeyword(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon style={{ color: "#999", fontSize: 20 }} />
+                      </InputAdornment>
+                    ),
+                    endAdornment: keyword ? (
+                      <InputAdornment position="end">
+                        <IconButton
+                          size="small"
+                          onClick={() => setKeyword("")}
+                          style={{ padding: 2 }}
+                        >
+                          <ClearIcon style={{ fontSize: 18 }} />
+                        </IconButton>
+                      </InputAdornment>
+                    ) : null,
+                  }}
+                  style={{ minWidth: 220 }}
+                />
 
-                <div
-                  className={classNames(classes.search, {
-                    [classes.searchFocused]: isSearchOpen,
-                  })}
+                <Autocomplete
+                  options={driverOptions}
+                  getOptionLabel={(option) => option.label}
+                  value={driverFilter}
+                  onChange={(_, newValue) => {
+                    setDriverFilter(newValue);
+                    setCurrentPage(1);
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Driver Name"
+                      variant="outlined"
+                      size="small"
+                      placeholder="Type to search..."
+                    />
+                  )}
+                  style={{ minWidth: 220 }}
+                  isOptionEqualToValue={(option, value) =>
+                    option._id === value._id
+                  }
+                />
+
+                <Autocomplete
+                  options={carOptions}
+                  getOptionLabel={(option) => option.label}
+                  value={carFilter}
+                  onChange={(_, newValue) => {
+                    setCarFilter(newValue);
+                    setCurrentPage(1);
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Car Number"
+                      variant="outlined"
+                      size="small"
+                      placeholder="Type to search..."
+                    />
+                  )}
+                  style={{ minWidth: 220 }}
+                  isOptionEqualToValue={(option, value) =>
+                    option._id === value._id
+                  }
+                />
+
+                <TextField
+                  label="Status"
+                  variant="outlined"
+                  size="small"
+                  select
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  style={{ minWidth: 180 }}
+                  SelectProps={{
+                    MenuProps: {
+                      anchorOrigin: {
+                        vertical: "bottom",
+                        horizontal: "left",
+                      },
+                      transformOrigin: {
+                        vertical: "top",
+                        horizontal: "left",
+                      },
+                      PaperProps: {
+                        style: { maxHeight: 300, marginTop: 4 },
+                      },
+                    },
+                  }}
+                  InputProps={{
+                    endAdornment: statusFilter ? (
+                      <InputAdornment
+                        position="end"
+                        style={{ marginRight: 16 }}
+                      >
+                        <IconButton
+                          size="small"
+                          onClick={() => setStatusFilter("")}
+                          style={{ padding: 2 }}
+                        >
+                          <ClearIcon style={{ fontSize: 18 }} />
+                        </IconButton>
+                      </InputAdornment>
+                    ) : null,
+                  }}
                 >
-                  <div
-                    className={classNames(classes.searchIcon, {
-                      [classes.searchIconOpened]: isSearchOpen,
-                    })}
-                    onClick={() => setSearchOpen(!isSearchOpen)}
-                  >
-                    <SearchIcon classes={{ root: classes.headerIcon }} />
-                  </div>
-                  <InputBase
-                    placeholder="Search by Driver…"
-                    value={keyword}
-                    onChange={(e) => setKeyword(e.target.value)}
-                    classes={{
-                      root: classes.inputRoot,
-                      input: classes.inputInput,
-                    }}
-                  />
-                </div>
+                  <MenuItem value="">All</MenuItem>
+                  <MenuItem value="submitted">Submitted</MenuItem>
+                  <MenuItem value="accepted">Approved</MenuItem>
+                  <MenuItem value="rejected">Rejected</MenuItem>
+                </TextField>
               </div>
             }
             upperTitle
             noBodyPadding
-            // bodyClass={classes.tableWidget}
           >
-            <JourneyTable keyword={keyword} />
+            <JourneyTable page={currentPage} onPageChange={setCurrentPage} />
           </Widget>
         </Grid>
       </Grid>

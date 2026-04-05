@@ -19,6 +19,11 @@ import {
   Paper,
   Snackbar,
   Select,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button as MuiButton,
 } from "@material-ui/core";
 import useStyle from "../../dashboard/styles";
 import PageTitle from "../../../components/PageTitle/PageTitle";
@@ -31,10 +36,9 @@ import {
   VisibilityOff,
   Assignment as LicenseIcon,
   CameraFront as ImageIcon,
-  Delete as DeleteIcon,
+  BackupRounded as SubmitIcon,
   Cancel as CloseIcon,
 } from "@material-ui/icons";
-import { FaSave } from "react-icons/fa";
 import { DatePicker, LoadingButton, LocalizationProvider } from "@mui/lab";
 import { AppConst } from "../../../constants/appConstants";
 import axios from "axios";
@@ -45,6 +49,7 @@ import { CAR_UPDATE_RESET } from "../../../constants/carConstants";
 import { getDriverDetails, updateDriver } from "../../../Actions/driverActions";
 import { getCarDetails, getCarList } from "../../../Actions/carActions";
 import AssignCar from "../../../components/AssignCar/AssignCar";
+import Notification from "../../../components/Notification/Notification";
 
 const style = {
   position: "absolute",
@@ -57,11 +62,12 @@ const style = {
   boxShadow: 24,
 };
 
-const EditDriverForm = () => {
+const EditDriverForm = ({ open, onClose, driverId }) => {
   const dispatch = useDispatch();
   const classes = useStyle();
   const history = useHistory();
-  const { id } = useParams();
+  const params = useParams();
+  const id = driverId || params.id;
   const [position] = useState({
     vertical: "top",
     horizontal: "right",
@@ -118,41 +124,57 @@ const EditDriverForm = () => {
   } = carUpdate;
 
   useEffect(() => {
-    dispatch(getCarList());
+    dispatch(getCarList("", 1, 1000, ""));
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (id) {
+      dispatch(getDriverDetails(id));
+    }
+  }, [dispatch, id]);
+
+  useEffect(() => {
+    if (driver && driver.firstName && driver._id === id) {
+      setFirstName(driver.firstName);
+      setLastName(driver.lastName);
+      setMobileNumber(driver.mobileNumber);
+      setCarAssignedDate(driver.carAssignedDate);
+      setPassword({
+        ...password,
+        password: driver.password,
+      });
+      setConfirmPassword(driver.password);
+      setLicense(driver.licence);
+      setCarId(driver.carId);
+      setImage(driver.photo);
+      setLicenseImage(driver.licenceImage);
+      setBirthDate(driver.birthDate);
+      setDesignation(driver.designation);
+      setStatus(driver.status);
+      if (driver.carId) {
+        dispatch(getCarDetails(driver.carId));
+      }
+    }
+  }, [driver, id]);
+
+  useEffect(() => {
     if (driverUpdateSuccess) {
       setSuccess(true);
       setMessage("Driver Updated Successfully..!!");
       dispatch({ type: DRIVER_UPDATE_RESET });
-    } else if (carUpdateSuccess) {
+      if (onClose) {
+        setTimeout(() => onClose(), 1000);
+      }
+    }
+  }, [driverUpdateSuccess]);
+
+  useEffect(() => {
+    if (carUpdateSuccess) {
       setSuccess(true);
       setMessage("Car Assigned Successfully..!!");
       dispatch({ type: CAR_UPDATE_RESET });
-    } else {
-      if (!driver.firstName || driver._id !== id) {
-        dispatch(getDriverDetails(id));
-      } else {
-        if (driver.carId) {
-          dispatch(getCarDetails(driver.carId));
-        }
-        setFirstName(driver.firstName);
-        setLastName(driver.lastName);
-        setMobileNumber(driver.mobileNumber);
-        setCarAssignedDate(driver.carAssignedDate);
-        setPassword({
-          ...password,
-          password: driver.password,
-        });
-        setConfirmPassword(driver.password);
-        setLicense(driver.licence);
-        setCarId(driver.carId);
-        setImage(driver.photo);
-        setLicenseImage(driver.licenceImage);
-        setBirthDate(driver.birthDate);
-        setDesignation(driver.designation);
-        setStatus(driver.status);
-      }
     }
-  }, [dispatch, driver, driverUpdateSuccess, carUpdateSuccess, id]);
+  }, [carUpdateSuccess]);
 
   const hasNumber = (str) => {
     return /\d/.test(str);
@@ -188,706 +210,680 @@ const EditDriverForm = () => {
     );
   };
 
-  return (
+  const isModal = open !== undefined;
+
+  const content = (
     <>
+      <Stack>
+        <Snackbar
+          open={success}
+          autoHideDuration={1000}
+          onClose={() => setSuccess(false)}
+          anchorOrigin={{ vertical, horizontal }}
+        >
+          <Notification
+            className={classes.notificationItem}
+            shadowless
+            type={success ? "info" : "delivered"}
+            message={`${message}`}
+            variant="contained"
+            color={success ? "success" : "secondary"}
+          />
+        </Snackbar>
+      </Stack>
       {loading ? (
         <>
-          <PageTitle title="Edit Driver" />
-          <Paper>
-            <div
-              style={{
-                paddingLeft: "4%",
-                paddingRight: "4%",
-              }}
-            >
-              <Grid
-                container
-                alignItems="center"
-                justify="space-between"
-                direction="row"
-                spacing={4}
-              >
-                <Grid item xs={6}>
-                  <Stack>
-                    <Typography variant="h1">
-                      {" "}
-                      <Skeleton variant="text" />
-                    </Typography>
-                  </Stack>
-                </Grid>
-                <Grid item xs={6}>
-                  <Stack>
-                    <Typography variant="h1">
-                      {" "}
-                      <Skeleton variant="text" />
-                    </Typography>
-                  </Stack>
-                </Grid>
-              </Grid>
-              <Grid
-                container
-                alignItems="center"
-                justify="space-between"
-                direction="row"
-                spacing={4}
-              >
-                <Grid item xs={6}>
-                  <Stack>
-                    <Typography variant="h1">
-                      {" "}
-                      <Typography variant="h1">
-                        {" "}
-                        <Skeleton variant="text" />
-                      </Typography>
-                    </Typography>
-                  </Stack>
-                </Grid>
-                <Grid item xs={6}>
-                  <Stack>
-                    <Skeleton variant="circular" width={40} height={40} />
-                  </Stack>
-                </Grid>
-              </Grid>
-              <Grid
-                container
-                alignItems="center"
-                justify="space-between"
-                direction="row"
-                spacing={4}
-              >
-                <Grid item xs={6}>
-                  <Stack>
-                    <Typography variant="h1">
-                      {" "}
-                      <Skeleton variant="text" />
-                    </Typography>
-                  </Stack>
-                </Grid>
-                <Grid item xs={6}>
-                  <Stack>
-                    <Typography variant="h1">
-                      {" "}
-                      <Skeleton variant="text" />
-                    </Typography>
-                  </Stack>
-                </Grid>
-              </Grid>
-              <Grid
-                container
-                alignItems="center"
-                justify="space-between"
-                direction="row"
-                spacing={4}
-              >
-                <Grid item xs={6}>
-                  <Stack>
-                    <Typography variant="h1">
-                      {" "}
-                      <Skeleton variant="text" />
-                    </Typography>
-                  </Stack>
-                </Grid>
-                <Grid item xs={6}>
-                  <Stack>
-                    <Typography variant="h1">
-                      {" "}
-                      <Skeleton variant="circular" width={40} height={40} />
-                    </Typography>
-                  </Stack>
-                </Grid>
-              </Grid>
-              <Grid
-                container
-                alignItems="center"
-                justify="space-between"
-                direction="row"
-                spacing={4}
-              >
-                <Grid item xs={6}>
-                  <Stack>
-                    <Typography variant="h1">
-                      {" "}
-                      <Skeleton variant="text" />
-                    </Typography>
-                  </Stack>
-                </Grid>
-                <Grid item xs={6}>
-                  <Stack>
-                    <Typography variant="h1">
-                      {" "}
-                      <Skeleton variant="text" />
-                    </Typography>
-                  </Stack>
-                </Grid>
-              </Grid>
-            </div>
-          </Paper>
+          <Grid
+            container
+            alignItems="center"
+            justify="space-between"
+            direction="row"
+            spacing={4}
+          >
+            <Grid item xs={6}>
+              <Stack>
+                <Typography variant="h1">
+                  {" "}
+                  <Skeleton variant="text" />
+                </Typography>
+              </Stack>
+            </Grid>
+            <Grid item xs={6}>
+              <Stack>
+                <Typography variant="h1">
+                  {" "}
+                  <Skeleton variant="text" />
+                </Typography>
+              </Stack>
+            </Grid>
+          </Grid>
+          <Grid
+            container
+            alignItems="center"
+            justify="space-between"
+            direction="row"
+            spacing={4}
+          >
+            <Grid item xs={6}>
+              <Stack>
+                <Typography variant="h1">
+                  {" "}
+                  <Typography variant="h1">
+                    {" "}
+                    <Skeleton variant="text" />
+                  </Typography>
+                </Typography>
+              </Stack>
+            </Grid>
+            <Grid item xs={6}>
+              <Stack>
+                <Skeleton variant="circular" width={40} height={40} />
+              </Stack>
+            </Grid>
+          </Grid>
+          <Grid
+            container
+            alignItems="center"
+            justify="space-between"
+            direction="row"
+            spacing={4}
+          >
+            <Grid item xs={6}>
+              <Stack>
+                <Typography variant="h1">
+                  {" "}
+                  <Skeleton variant="text" />
+                </Typography>
+              </Stack>
+            </Grid>
+            <Grid item xs={6}>
+              <Stack>
+                <Typography variant="h1">
+                  {" "}
+                  <Skeleton variant="text" />
+                </Typography>
+              </Stack>
+            </Grid>
+          </Grid>
+          <Grid
+            container
+            alignItems="center"
+            justify="space-between"
+            direction="row"
+            spacing={4}
+          >
+            <Grid item xs={6}>
+              <Stack>
+                <Typography variant="h1">
+                  {" "}
+                  <Skeleton variant="text" />
+                </Typography>
+              </Stack>
+            </Grid>
+            <Grid item xs={6}>
+              <Stack>
+                <Typography variant="h1">
+                  {" "}
+                  <Skeleton variant="circular" width={40} height={40} />
+                </Typography>
+              </Stack>
+            </Grid>
+          </Grid>
+          <Grid
+            container
+            alignItems="center"
+            justify="space-between"
+            direction="row"
+            spacing={4}
+          >
+            <Grid item xs={6}>
+              <Stack>
+                <Typography variant="h1">
+                  {" "}
+                  <Skeleton variant="text" />
+                </Typography>
+              </Stack>
+            </Grid>
+            <Grid item xs={6}>
+              <Stack>
+                <Typography variant="h1">
+                  {" "}
+                  <Skeleton variant="text" />
+                </Typography>
+              </Stack>
+            </Grid>
+          </Grid>
         </>
       ) : (
         <>
-          <PageTitle title="Edit Driver" />
-
-          <Paper>
-            {/* <Grid
+          <form id="edit-driver-form" onSubmit={updateHandler}>
+            <Grid
               container
-              direction="row"
-              justify="space-between"
               alignItems="center"
-              spacing={2}
-              style={{
-                paddingLeft: "4%",
-                paddingRight: "4%",
-                paddingTop: "2%",
-                paddingBottom: "2%",
-              }}
+              justify="space-between"
+              direction="row"
+              spacing={4}
             >
-              <Grid item xs={12}> */}
-            <AssignCar driver={driver} id={id} car={{ ...car }} cars={cars} />
-            {/* </Grid>
-            </Grid> */}
-            <form
-              onSubmit={updateHandler}
-              style={{
-                paddingLeft: "4%",
-                paddingRight: "4%",
-              }}
-            >
-              <Grid
-                container
-                alignItems="center"
-                justify="space-between"
-                direction="row"
-                spacing={4}
-              >
-                <Grid item xs={6}>
-                  <Stack>
-                    <TextField
-                      id="first-name"
-                      name="firstName"
-                      label="First Name"
-                      type="text"
-                      value={firstName}
-                      helperText={
-                        firstName
-                          ? !hasNumber(firstName)
-                            ? ""
-                            : "Only Numbers are allowed"
-                          : ""
-                      }
-                      error={
-                        firstName
-                          ? !hasNumber(firstName)
-                            ? false
-                            : true
-                          : false
-                      }
-                      InputProps={{
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <PersonIcon />
-                          </InputAdornment>
-                        ),
-                      }}
-                      onChange={(e) => {
-                        setFirstName(e.target.value);
-                      }}
-                      required
-                    />
-                  </Stack>
-                </Grid>
-                <Grid item xs={6}>
-                  <Stack>
-                    <TextField
-                      id="last-name"
-                      name="lastName"
-                      label="Last Name"
-                      type="text"
-                      value={lastName}
-                      helperText={
-                        lastName
-                          ? !hasNumber(lastName)
-                            ? ""
-                            : "Only Numbers are allowed"
-                          : ""
-                      }
-                      error={
-                        lastName ? (!hasNumber(lastName) ? false : true) : false
-                      }
-                      InputProps={{
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <PersonIcon />
-                          </InputAdornment>
-                        ),
-                      }}
-                      onChange={(e) => {
-                        setLastName(e.target.value);
-                      }}
-                      required
-                    />
-                  </Stack>
-                </Grid>
+              <Grid item xs={6}>
+                <Stack>
+                  <TextField
+                    id="first-name"
+                    name="firstName"
+                    label="First Name"
+                    type="text"
+                    value={firstName}
+                    helperText={
+                      firstName
+                        ? !hasNumber(firstName)
+                          ? ""
+                          : "Only Numbers are allowed"
+                        : ""
+                    }
+                    error={
+                      firstName ? (!hasNumber(firstName) ? false : true) : false
+                    }
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <PersonIcon />
+                        </InputAdornment>
+                      ),
+                    }}
+                    onChange={(e) => {
+                      setFirstName(e.target.value);
+                    }}
+                    required
+                  />
+                </Stack>
               </Grid>
-              <Grid
-                container
-                alignItems="center"
-                justify="space-between"
-                direction="row"
-                spacing={4}
-              >
-                <Grid item xs={6}>
-                  <Stack>
-                    <TextField
-                      id="contact"
-                      name="contact"
-                      label="Mobile Number"
-                      type="number"
-                      value={mobileNumber}
-                      onChange={(e) => {
-                        setMobileNumber(e.target.value);
-                      }}
-                      inputProps={{
-                        inputMode: "numeric",
-                        pattern: "[0-9]*",
-                      }}
-                      InputProps={{
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <ContactIcon />
-                          </InputAdornment>
-                        ),
-                      }}
-                      helperText={
-                        mobileNumber
-                          ? mobileNumber.length > 10
-                            ? "Mobile Number is greater than 10 digits"
-                            : mobileNumber.length === 10
-                            ? ""
-                            : "Mobile Number is less than 10 digits"
-                          : ""
-                      }
-                      error={
-                        mobileNumber
-                          ? mobileNumber.length > 10
-                            ? true
-                            : mobileNumber.length === 10
-                            ? false
-                            : true
-                          : false
-                      }
-                      required
-                    />
-                  </Stack>
-                </Grid>
-                <Grid item xs={6}>
-                  {image ? (
-                    <Badge
-                      overlap="circular"
-                      anchorOrigin={{ vertical: "top", horizontal: "right" }}
-                      badgeContent={
-                        <CloseIcon
-                          onClick={() => setImage("")}
-                          style={{
-                            fontSize: "18px",
-                            color: "red",
-                            cursor: "pointer",
-                          }}
-                        />
-                      }
-                    >
-                      <Avatar
-                        alt="Remy Sharp"
+              <Grid item xs={6}>
+                <Stack>
+                  <TextField
+                    id="last-name"
+                    name="lastName"
+                    label="Last Name"
+                    type="text"
+                    value={lastName}
+                    helperText={
+                      lastName
+                        ? !hasNumber(lastName)
+                          ? ""
+                          : "Only Numbers are allowed"
+                        : ""
+                    }
+                    error={
+                      lastName ? (!hasNumber(lastName) ? false : true) : false
+                    }
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <PersonIcon />
+                        </InputAdornment>
+                      ),
+                    }}
+                    onChange={(e) => {
+                      setLastName(e.target.value);
+                    }}
+                    required
+                  />
+                </Stack>
+              </Grid>
+            </Grid>
+            <Grid
+              container
+              alignItems="center"
+              justify="space-between"
+              direction="row"
+              spacing={4}
+            >
+              <Grid item xs={6}>
+                <Stack>
+                  <TextField
+                    id="contact"
+                    name="contact"
+                    label="Mobile Number"
+                    type="number"
+                    value={mobileNumber}
+                    onChange={(e) => {
+                      setMobileNumber(e.target.value);
+                    }}
+                    inputProps={{
+                      inputMode: "numeric",
+                      pattern: "[0-9]*",
+                    }}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <ContactIcon />
+                        </InputAdornment>
+                      ),
+                    }}
+                    helperText={
+                      mobileNumber
+                        ? mobileNumber.length > 10
+                          ? "Mobile Number is greater than 10 digits"
+                          : mobileNumber.length === 10
+                          ? ""
+                          : "Mobile Number is less than 10 digits"
+                        : ""
+                    }
+                    error={
+                      mobileNumber
+                        ? mobileNumber.length > 10
+                          ? true
+                          : mobileNumber.length === 10
+                          ? false
+                          : true
+                        : false
+                    }
+                    required
+                  />
+                </Stack>
+              </Grid>
+              <Grid item xs={6}>
+                {image ? (
+                  <Badge
+                    overlap="circular"
+                    anchorOrigin={{ vertical: "top", horizontal: "right" }}
+                    badgeContent={
+                      <CloseIcon
+                        onClick={() => setImage("")}
                         style={{
+                          fontSize: "18px",
+                          color: "red",
                           cursor: "pointer",
                         }}
-                        onClick={() => {
-                          setImageModal(true);
-                          setModalImage(image);
-                        }}
-                        src={`${image}`}
-                        sx={{ boxShadow: 4 }}
                       />
-                    </Badge>
-                  ) : !uploading ? (
-                    <Stack>
-                      <TextField
-                        id="profile-image"
-                        name="profile"
-                        label="Profile Image"
-                        accept="image/*"
-                        type="file"
-                        disabled={
-                          firstName.length > 0 && lastName.length > 0
-                            ? false
-                            : true
-                        }
-                        helperText={
-                          firstName.length > 0 && lastName.length > 0
-                            ? ""
-                            : "Please Enter First and Last Name"
-                        }
-                        InputProps={{
-                          startAdornment: (
-                            <InputAdornment position="start">
-                              <ImageIcon />
-                            </InputAdornment>
-                          ),
-                        }}
-                        onChange={async (e) => {
-                          const file = e.target.files[0];
-
-                          var blob = file.slice(0, file.size, file.type);
-                          var newFile = new File(
-                            [blob],
-                            `${firstName}_${mobileNumber}_Profile`,
-                            {
-                              type: file.type,
-                            },
-                          );
-                          const formData = new FormData();
-                          formData.append("image", newFile);
-
-                          setUploading(true);
-
-                          try {
-                            const config = {
-                              headers: {
-                                "Content-Type": "multipart/form-data",
-                              },
-                            };
-                            const { data } = await axios.post(
-                              `${AppConst.BASE_URL}/api/upload/driver/${firstName}/${lastName}`,
-                              formData,
-                              config,
-                            );
-                            setImage(data);
-                            setUploading(false);
-                          } catch (error) {
-                            setUploading(false);
-                          }
-                        }}
-                      />
-                    </Stack>
-                  ) : (
-                    <Stack direction="row" spacing={2}>
-                      <LoadingButton
-                        loading
-                        loadingPosition="start"
-                        startIcon={<SaveIcon />}
-                        variant="outlined"
-                        style={{
-                          color: "green",
-                        }}
-                      >
-                        Uploading...
-                      </LoadingButton>
-                    </Stack>
-                  )}
-                </Grid>
-              </Grid>
-              <Grid
-                container
-                alignItems="center"
-                justify="space-between"
-                direction="row"
-                spacing={4}
-              >
-                <Grid item xs={6}>
-                  <LocalizationProvider dateAdapter={AdapterDateFns}>
-                    <Stack>
-                      <DatePicker
-                        label="Birth Date"
-                        renderInput={(params) => <TextField {...params} />}
-                        inputFormat="dd/MM/yyyy"
-                        clearable={true}
-                        value={birthDate}
-                        onChange={(newValue) => {
-                          setBirthDate(newValue);
-                        }}
-                      />
-                    </Stack>
-                  </LocalizationProvider>
-                </Grid>
-                <Grid item xs={6}>
+                    }
+                  >
+                    <Avatar
+                      alt="Remy Sharp"
+                      style={{
+                        cursor: "pointer",
+                      }}
+                      onClick={() => {
+                        setImageModal(true);
+                        setModalImage(image);
+                      }}
+                      src={`${image}`}
+                      sx={{ boxShadow: 4 }}
+                    />
+                  </Badge>
+                ) : !uploading ? (
                   <Stack>
-                    <FormControl variant="outlined" fullWidth>
-                      <InputLabel id="select-label">
+                    <TextField
+                      id="profile-image"
+                      name="profile"
+                      label="Profile Image"
+                      accept="image/*"
+                      type="file"
+                      disabled={
+                        firstName.length > 0 && lastName.length > 0
+                          ? false
+                          : true
+                      }
+                      helperText={
+                        firstName.length > 0 && lastName.length > 0
+                          ? ""
+                          : "Please Enter First and Last Name"
+                      }
+                      InputProps={{
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <ImageIcon />
+                          </InputAdornment>
+                        ),
+                      }}
+                      onChange={async (e) => {
+                        const file = e.target.files[0];
+
+                        var blob = file.slice(0, file.size, file.type);
+                        var newFile = new File(
+                          [blob],
+                          `${firstName}_${mobileNumber}_Profile`,
+                          {
+                            type: file.type,
+                          },
+                        );
+                        const formData = new FormData();
+                        formData.append("image", newFile);
+
+                        setUploading(true);
+
+                        try {
+                          const config = {
+                            headers: {
+                              "Content-Type": "multipart/form-data",
+                            },
+                          };
+                          const { data } = await axios.post(
+                            `${AppConst.BASE_URL}/api/upload/driver/${firstName}/${lastName}`,
+                            formData,
+                            config,
+                          );
+                          setImage(data);
+                          setUploading(false);
+                        } catch (error) {
+                          setUploading(false);
+                        }
+                      }}
+                    />
+                  </Stack>
+                ) : (
+                  <Stack direction="row" spacing={2}>
+                    <LoadingButton
+                      loading
+                      loadingPosition="start"
+                      startIcon={<SaveIcon />}
+                      variant="outlined"
+                      style={{
+                        color: "green",
+                      }}
+                    >
+                      Uploading...
+                    </LoadingButton>
+                  </Stack>
+                )}
+              </Grid>
+            </Grid>
+            <Grid
+              container
+              alignItems="center"
+              justify="space-between"
+              direction="row"
+              spacing={4}
+            >
+              <Grid item xs={6}>
+                <LocalizationProvider dateAdapter={AdapterDateFns}>
+                  <Stack>
+                    <DatePicker
+                      label="Birth Date"
+                      renderInput={(params) => <TextField {...params} />}
+                      inputFormat="dd/MM/yyyy"
+                      clearable={true}
+                      value={birthDate}
+                      onChange={(newValue) => {
+                        setBirthDate(newValue);
+                      }}
+                    />
+                  </Stack>
+                </LocalizationProvider>
+              </Grid>
+              <Grid item xs={6}>
+                <Stack>
+                  <FormControl variant="outlined" fullWidth>
+                    <InputLabel id="select-label">
+                      <em>Choose Designation</em>
+                    </InputLabel>
+                    <Select
+                      labelId="select-label"
+                      label="Choose Designation"
+                      defaultValue={designation}
+                      value={designation}
+                      onChange={(e) => {
+                        setDesignation(e.target.value);
+                      }}
+                      autoWidth
+                      MenuProps={{
+                        getContentAnchorEl: null,
+                        anchorOrigin: {
+                          vertical: "bottom",
+                          horizontal: "left",
+                        },
+                        transformOrigin: {
+                          vertical: "top",
+                          horizontal: "left",
+                        },
+                      }}
+                    >
+                      <MenuItem value="">
                         <em>Choose Designation</em>
-                      </InputLabel>
-                      <Select
-                        labelId="select-label"
-                        label="Choose Designation"
-                        defaultValue={designation}
-                        value={designation}
-                        onChange={(e) => {
-                          setDesignation(e.target.value);
-                        }}
-                        autoWidth
-                      >
-                        <MenuItem value="">
-                          <em>Choose Designation</em>
-                        </MenuItem>
+                      </MenuItem>
 
-                        <MenuItem value="Driver">Driver</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </Stack>
-                </Grid>
+                      <MenuItem value="Driver">Driver</MenuItem>
+                    </Select>
+                  </FormControl>
+                </Stack>
               </Grid>
-              <Grid
-                container
-                alignItems="center"
-                justify="space-between"
-                direction="row"
-                spacing={4}
-              >
-                <Grid item xs={6}>
-                  <Stack>
-                    <TextField
-                      id="password"
-                      name="password"
-                      label="Password"
-                      type={password.showPassword ? "text" : "password"}
-                      value={password.password}
-                      InputProps={{
-                        endAdornment: (
-                          <InputAdornment
-                            onMouseDown={handleMouseDownPassword}
-                            onClick={handleClickShowPassword}
-                            edge="end"
-                          >
-                            {password.showPassword ? (
-                              <VisibilityOff />
-                            ) : (
-                              <Visibility />
-                            )}
-                          </InputAdornment>
-                        ),
-                      }}
-                      onChange={(e) => {
-                        setPassword({
-                          ...password,
-                          password: e.target.value,
-                        });
-                      }}
-                      required
-                    />
-                  </Stack>
-                </Grid>
-                <Grid item xs={6}>
-                  <Stack>
-                    <TextField
-                      id="cnf-password"
-                      name="confirmPassword"
-                      label="Confirm Password"
-                      type="password"
-                      value={confirmPassword}
-                      onChange={(e) => {
-                        setConfirmPassword(e.target.value);
-                      }}
-                      color={
-                        password && confirmPassword
-                          ? password.password === confirmPassword
-                            ? "success"
-                            : ""
-                          : ""
-                      }
-                      error={
-                        password && confirmPassword
-                          ? password.password === confirmPassword
-                            ? false
-                            : true
-                          : false
-                      }
-                      helperText={
-                        password && confirmPassword
-                          ? password.password === confirmPassword
-                            ? "Password Matched"
-                            : "Password does not match"
-                          : ""
-                      }
-                      required
-                    />
-                  </Stack>
-                </Grid>
+            </Grid>
+            <Grid
+              container
+              alignItems="center"
+              justify="space-between"
+              direction="row"
+              spacing={4}
+            >
+              <Grid item xs={6}>
+                <Stack>
+                  <TextField
+                    id="password"
+                    name="password"
+                    label="Password"
+                    type={password.showPassword ? "text" : "password"}
+                    value={password.password}
+                    InputProps={{
+                      endAdornment: (
+                        <InputAdornment
+                          onMouseDown={handleMouseDownPassword}
+                          onClick={handleClickShowPassword}
+                          edge="end"
+                        >
+                          {password.showPassword ? (
+                            <VisibilityOff />
+                          ) : (
+                            <Visibility />
+                          )}
+                        </InputAdornment>
+                      ),
+                    }}
+                    onChange={(e) => {
+                      setPassword({
+                        ...password,
+                        password: e.target.value,
+                      });
+                    }}
+                    required
+                  />
+                </Stack>
               </Grid>
-              <Grid
-                container
-                alignItems="center"
-                justify="space-between"
-                direction="row"
-                spacing={4}
-              >
-                <Grid item xs={6}>
+              <Grid item xs={6}>
+                <Stack>
+                  <TextField
+                    id="cnf-password"
+                    name="confirmPassword"
+                    label="Confirm Password"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                    }}
+                    color={
+                      password && confirmPassword
+                        ? password.password === confirmPassword
+                          ? "success"
+                          : ""
+                        : ""
+                    }
+                    error={
+                      password && confirmPassword
+                        ? password.password === confirmPassword
+                          ? false
+                          : true
+                        : false
+                    }
+                    helperText={
+                      password && confirmPassword
+                        ? password.password === confirmPassword
+                          ? "Password Matched"
+                          : "Password does not match"
+                        : ""
+                    }
+                    required
+                  />
+                </Stack>
+              </Grid>
+            </Grid>
+            <Grid
+              container
+              alignItems="center"
+              justify="space-between"
+              direction="row"
+              spacing={4}
+            >
+              <Grid item xs={6}>
+                <Stack>
+                  <TextField
+                    id="license"
+                    name="license"
+                    label="License Number"
+                    type="text"
+                    value={license}
+                    onChange={(e) => {
+                      setLicense(e.target.value);
+                    }}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <LicenseIcon />
+                        </InputAdornment>
+                      ),
+                    }}
+                  />
+                </Stack>
+              </Grid>
+              <Grid item xs={6}>
+                {licenseImage ? (
+                  <Badge
+                    overlap="circular"
+                    anchorOrigin={{ vertical: "top", horizontal: "right" }}
+                    badgeContent={
+                      <CloseIcon
+                        onClick={() => setLicenseImage("")}
+                        style={{
+                          fontSize: "18px",
+                          color: "red",
+                          cursor: "pointer",
+                        }}
+                      />
+                    }
+                  >
+                    <Avatar
+                      alt="Remy Sharp"
+                      style={{
+                        cursor: "pointer",
+                      }}
+                      onClick={() => {
+                        setImageModal(true);
+                        setModalImage(licenseImage);
+                      }}
+                      src={`${licenseImage}`}
+                      sx={{ boxShadow: 4 }}
+                    />
+                  </Badge>
+                ) : !licenseUploading ? (
                   <Stack>
                     <TextField
-                      id="license"
+                      id="license-image"
                       name="license"
-                      label="License Number"
-                      type="text"
-                      value={license}
-                      onChange={(e) => {
-                        setLicense(e.target.value);
-                      }}
+                      label="License Image"
+                      accept="image/*"
+                      type="file"
                       InputProps={{
                         startAdornment: (
                           <InputAdornment position="start">
-                            <LicenseIcon />
+                            <ImageIcon />
                           </InputAdornment>
                         ),
                       }}
+                      disabled={
+                        firstName.length > 0 && lastName.length > 0
+                          ? false
+                          : true
+                      }
+                      helperText={
+                        firstName.length > 0 && lastName.length > 0
+                          ? ""
+                          : "Please Enter First and Last Name"
+                      }
+                      onChange={async (e) => {
+                        const file = e.target.files[0];
+
+                        var blob = file.slice(0, file.size, file.type);
+                        var newFile = new File(
+                          [blob],
+                          `${firstName}_${mobileNumber}_License`,
+                          {
+                            type: file.type,
+                          },
+                        );
+                        const formData = new FormData();
+                        formData.append("image", newFile);
+
+                        setLicenseUploading(true);
+
+                        try {
+                          const config = {
+                            headers: {
+                              "Content-Type": "multipart/form-data",
+                            },
+                          };
+
+                          const { data } = await axios.post(
+                            `${AppConst.BASE_URL}/api/upload/driver/${firstName}/${lastName}`,
+                            formData,
+                            config,
+                          );
+                          setLicenseImage(data);
+                          setLicenseUploading(false);
+                        } catch (error) {
+                          setLicenseUploading(false);
+                        }
+                      }}
                     />
                   </Stack>
-                </Grid>
-                <Grid item xs={6}>
-                  {licenseImage ? (
-                    <Badge
-                      overlap="circular"
-                      anchorOrigin={{ vertical: "top", horizontal: "right" }}
-                      badgeContent={
-                        <CloseIcon
-                          onClick={() => setLicenseImage("")}
-                          style={{
-                            fontSize: "18px",
-                            color: "red",
-                            cursor: "pointer",
-                          }}
-                        />
-                      }
+                ) : (
+                  <Stack direction="row" spacing={2}>
+                    <LoadingButton
+                      loading
+                      loadingPosition="start"
+                      startIcon={<SaveIcon />}
+                      variant="outlined"
+                      style={{
+                        color: "green",
+                      }}
                     >
-                      <Avatar
-                        alt="Remy Sharp"
-                        style={{
-                          cursor: "pointer",
-                        }}
-                        onClick={() => {
-                          setImageModal(true);
-                          setModalImage(licenseImage);
-                        }}
-                        src={`${licenseImage}`}
-                        sx={{ boxShadow: 4 }}
-                      />
-                    </Badge>
-                  ) : !licenseUploading ? (
-                    <Stack>
-                      <TextField
-                        id="license-image"
-                        name="license"
-                        label="License Image"
-                        accept="image/*"
-                        type="file"
-                        InputProps={{
-                          startAdornment: (
-                            <InputAdornment position="start">
-                              <ImageIcon />
-                            </InputAdornment>
-                          ),
-                        }}
-                        disabled={
-                          firstName.length > 0 && lastName.length > 0
-                            ? false
-                            : true
-                        }
-                        helperText={
-                          firstName.length > 0 && lastName.length > 0
-                            ? ""
-                            : "Please Enter First and Last Name"
-                        }
-                        onChange={async (e) => {
-                          const file = e.target.files[0];
-
-                          var blob = file.slice(0, file.size, file.type);
-                          var newFile = new File(
-                            [blob],
-                            `${firstName}_${mobileNumber}_License`,
-                            {
-                              type: file.type,
-                            },
-                          );
-                          const formData = new FormData();
-                          formData.append("image", newFile);
-
-                          setLicenseUploading(true);
-
-                          try {
-                            const config = {
-                              headers: {
-                                "Content-Type": "multipart/form-data",
-                              },
-                            };
-
-                            const { data } = await axios.post(
-                              `${AppConst.BASE_URL}/api/upload/driver/${firstName}/${lastName}`,
-                              formData,
-                              config,
-                            );
-                            setLicenseImage(data);
-                            setLicenseUploading(false);
-                          } catch (error) {
-                            setLicenseUploading(false);
-                          }
-                        }}
-                      />
-                    </Stack>
-                  ) : (
-                    <Stack direction="row" spacing={2}>
-                      <LoadingButton
-                        loading
-                        loadingPosition="start"
-                        startIcon={<SaveIcon />}
-                        variant="outlined"
-                        style={{
-                          color: "green",
-                        }}
-                      >
-                        Uploading...
-                      </LoadingButton>
-                    </Stack>
-                  )}
-                </Grid>
+                      Uploading...
+                    </LoadingButton>
+                  </Stack>
+                )}
               </Grid>
-              <Grid
-                container
-                alignItems="center"
-                justify="space-between"
-                direction="row"
-                spacing={4}
-              >
-                <Grid item xs={6}>
-                  <LocalizationProvider dateAdapter={AdapterDateFns}>
-                    <Stack>
-                      <DatePicker
-                        label="Joining Date"
-                        renderInput={(params) => <TextField {...params} />}
-                        inputFormat="dd/MM/yyyy"
-                        clearable={true}
-                        value={carAssignedDate}
-                        onChange={(newValue) => {
-                          setCarAssignedDate(newValue);
-                        }}
-                      />
-                    </Stack>
-                  </LocalizationProvider>
-                </Grid>
-                <Grid item xs={6}></Grid>
+            </Grid>
+            <Grid
+              container
+              alignItems="center"
+              justify="space-between"
+              direction="row"
+              spacing={4}
+            >
+              <Grid item xs={6}>
+                <LocalizationProvider dateAdapter={AdapterDateFns}>
+                  <Stack>
+                    <DatePicker
+                      label="Joining Date"
+                      renderInput={(params) => <TextField {...params} />}
+                      inputFormat="dd/MM/yyyy"
+                      clearable={true}
+                      value={carAssignedDate}
+                      onChange={(newValue) => {
+                        setCarAssignedDate(newValue);
+                      }}
+                    />
+                  </Stack>
+                </LocalizationProvider>
               </Grid>
-              <Grid
-                container
-                justify="center"
-                alignItems="center"
-                style={{ padding: "2%" }}
-              >
-                <Button
-                  type="submit"
-                  variant="contained"
-                  color="primary"
-                  endIcon={<FaSave />}
-                >
-                  Save
-                </Button>
-              </Grid>
-            </form>
-          </Paper>
+              <Grid item xs={6}></Grid>
+            </Grid>
+          </form>
           <Modal
             open={imageModal}
             aria-labelledby="modal-modal-title"
@@ -917,24 +913,89 @@ const EditDriverForm = () => {
                   </Typography>
                 </Grid>
               </Grid>
-              <Grid
-                container
-                direction="row"
-                justify="center"
-                alignItems="center"
-              >
-                <Grid item xs={12}>
-                  <img
-                    alt=""
-                    style={{ height: "50%", width: "50%" }}
-                    src={`${modalImage}`}
-                  />
-                </Grid>
-              </Grid>
+              <img
+                alt=""
+                style={{ height: "100%", width: "100%" }}
+                src={`${modalImage}`}
+              />
             </Box>
           </Modal>
         </>
       )}
+    </>
+  );
+
+  if (isModal) {
+    return (
+      <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+        <DialogTitle style={{ paddingBottom: 0 }} disableTypography>
+          <Typography variant="h6" style={{ fontWeight: 700 }}>
+            Edit Driver
+          </Typography>
+        </DialogTitle>
+        <DialogContent style={{ paddingTop: 16 }}>{content}</DialogContent>
+        <DialogActions
+          style={{
+            padding: "12px 24px",
+            justifyContent: "flex-end",
+          }}
+        >
+          <MuiButton
+            onClick={onClose}
+            style={{
+              textTransform: "none",
+              color: "#555",
+              fontWeight: 700,
+              marginRight: 8,
+            }}
+          >
+            Cancel
+          </MuiButton>
+          <MuiButton
+            type="submit"
+            form="edit-driver-form"
+            variant="contained"
+            color="primary"
+            style={{ textTransform: "none" }}
+            endIcon={<SubmitIcon />}
+          >
+            Save
+          </MuiButton>
+        </DialogActions>
+      </Dialog>
+    );
+  }
+
+  return (
+    <>
+      <PageTitle title="Edit Driver" />
+      <Paper>
+        <div
+          style={{
+            paddingTop: "4%",
+            paddingLeft: "4%",
+            paddingRight: "4%",
+          }}
+        >
+          {content}
+          <Grid
+            container
+            justify="center"
+            alignItems="center"
+            style={{ padding: "2%" }}
+          >
+            <Button
+              type="submit"
+              form="edit-driver-form"
+              variant="contained"
+              color="primary"
+              endIcon={<SubmitIcon />}
+            >
+              Save
+            </Button>
+          </Grid>
+        </div>
+      </Paper>
     </>
   );
 };

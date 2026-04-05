@@ -10,15 +10,14 @@ import generateToken from "../utils/generateToken.js";
 const authAdmin = asyncHandler(async (req, res) => {
   const { mobileNumber, password } = req.body;
 
-  const admin = await Driver.findOne({ mobileNumber });
+  const admin = await Admin.findOne({ mobileNumber });
 
-  if (admin && (await admin.matchPassword(password)) && admin.isAdmin) {
+  if (admin && (await admin.matchPassword(password))) {
     res.json({
       _id: admin._id,
-      firstName: admin.firstName,
-      lastName: admin.lastName,
+      name: admin.name,
       mobileNumber: admin.mobileNumber,
-      isAdmin: admin.isAdmin,
+      isAdmin: true,
       token: generateToken(admin._id),
     });
   } else {

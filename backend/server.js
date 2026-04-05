@@ -15,7 +15,7 @@ import expenseImageUploadRoutes from "./routes/expenseImageUploadRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 
-dotenv.config();
+dotenv.config({ path: "./backend/.env" });
 const app = express();
 connectDB();
 
@@ -23,11 +23,6 @@ app.use(express.json());
 
 app.use(cors());
 app.options("*", cors());
-
-// app.use(function (req, res, next) {
-//   res.header("Access-Control-Allow-Origin", "*");
-//   next();
-// });
 
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin/drivers", driverRoutes);
@@ -40,7 +35,6 @@ app.use("/api/upload/journey", expenseImageUploadRoutes);
 app.use("/api/admin/journey", journeyRoutes);
 app.use("/api/admin/expense", expenseRoutes);
 
-// app.use("/uploads", express.static(path.join(__dirname, "/uploads")));
 const __dirname = path.resolve();
 app.use("/uploads", express.static(path.join(__dirname, "/uploads")));
 

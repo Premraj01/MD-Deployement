@@ -1,6 +1,6 @@
 import { makeStyles } from "@material-ui/styles";
 
-export default makeStyles(theme => ({
+export default makeStyles((theme) => ({
   widgetWrapper: {
     display: "flex",
     minHeight: "100%",
@@ -11,6 +11,11 @@ export default makeStyles(theme => ({
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
+    flexShrink: 0,
+    position: "sticky",
+    top: 0,
+    zIndex: 10,
+    backgroundColor: "#fff",
   },
   widgetRoot: {
     boxShadow: theme.customShadows.widget,
@@ -19,6 +24,8 @@ export default makeStyles(theme => ({
     paddingBottom: theme.spacing(3),
     paddingRight: theme.spacing(3),
     paddingLeft: theme.spacing(3),
+    flexGrow: 1,
+    overflow: "auto",
   },
   noPadding: {
     padding: 0,
@@ -27,7 +34,7 @@ export default makeStyles(theme => ({
     display: "flex",
     flexDirection: "column",
     flexGrow: 1,
-    overflow: "auto",
+    overflow: "hidden",
   },
   moreButton: {
     margin: -theme.spacing(1),
@@ -41,6 +48,6 @@ export default makeStyles(theme => ({
     },
   },
   noWidgetShadow: {
-    boxShadow: 'none'
-  }
+    boxShadow: "none",
+  },
 }));

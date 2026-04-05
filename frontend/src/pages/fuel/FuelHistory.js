@@ -1,97 +1,102 @@
-import {
-  FormControl,
-  Grid,
-  IconButton,
-  InputLabel,
-  MenuItem,
-  Select,
-} from "@material-ui/core";
+import { Grid, IconButton, InputAdornment, MenuItem } from "@material-ui/core";
 import moment from "moment";
 import PageTitle from "../../components/PageTitle/PageTitle";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import fs from "file-saver";
+import { getCarList } from "../../Actions/carActions";
 import {
-  getCarDetails,
-  getCarList,
-  getCarReading,
-} from "../../Actions/carActions";
-import useStyles from "../dashboard/styles";
-import { CloudDownload as DownloadIcon } from "@material-ui/icons";
+  CloudDownload as DownloadIcon,
+  Clear as ClearIcon,
+} from "@material-ui/icons";
 import FuelHistoryTable from "./FuelHistoryTable";
 import Widget from "../../components/Widget/Widget";
 import { DatePicker, LocalizationProvider } from "@mui/lab";
 import AdapterDateFns from "@mui/lab/AdapterDateFns";
-import { Modal, Stack, TextField } from "@mui/material";
-import { dateFormate, displayDateFormate } from "../../Services/DateFormate";
+import { TextField } from "@mui/material";
+import { displayDateFormate } from "../../Services/DateFormate";
 import { Workbook } from "exceljs";
 
 const FuelHistory = () => {
-  var classes = useStyles();
-  const [selectCar, setSelectCar] = useState("");
-  const [carFuel, setCarFuel] = useState([]);
-  const [startDate, setStartDate] = useState(null);
-  const [endDate, setEndDate] = useState(null);
+  const [carFilter, setCarFilter] = useState("");
+  const [dateFilter, setDateFilter] = useState(null);
 
-  var [isSearchOpen, setSearchOpen] = useState(true);
-  const [keyword, setKeyword] = useState("");
   const dispatch = useDispatch();
   const carList = useSelector((state) => state.carList);
   const { cars, loading } = carList;
-  const carDetails = useSelector((state) => state.carDetails);
-  const { car } = carDetails;
-  const carReading = useSelector((state) => state.carReading);
-  const { reading } = carReading;
-
-  //   const deleteFuel = useSelector((state) => state.deleteFuel);
-  //   const { success: deleteSuccess } = deleteFuel;
 
   useEffect(() => {
-    dispatch(getCarList());
-    searchMaintenance();
-  }, [dispatch, selectCar, car, endDate, startDate]);
+    dispatch(getCarList("", 1, 1000, ""));
+  }, [dispatch]);
+
+  // Aggregate all fuel data from all cars
+  const allFuelData = useMemo(() => {
+    if (!cars || cars.length === 0) return [];
+    const data = [];
+    cars.forEach((c) => {
+      c.fuelMaintenance?.forEach((fuel) => {
+        data.push({
+          ...fuel,
+          carId: c._id,
+          carName: c.carName,
+          carNumber: c.carNumber,
+        });
+      });
+    });
+    data.sort((a, b) =>
+      moment(b?.date, "DD-MM-YYYY").diff(moment(a?.date, "DD-MM-YYYY")),
+    );
+    return data;
+  }, [cars]);
+
+  // Filter fuel data based on car and date filters
+  const filteredFuel = useMemo(() => {
+    return allFuelData.filter((fuel) => {
+      if (carFilter && fuel.carId !== carFilter) return false;
+      if (dateFilter) {
+        const fuelDate = moment(fuel.date).format("YYYY-MM-DD");
+        const filterDate = moment(dateFilter).format("YYYY-MM-DD");
+        if (fuelDate !== filterDate) return false;
+      }
+      return true;
+    });
+  }, [allFuelData, carFilter, dateFilter]);
+
+  const selectedCar = useMemo(() => {
+    if (!carFilter || !cars) return null;
+    return cars.find((c) => c._id === carFilter);
+  }, [carFilter, cars]);
 
   const exportToCsv = () => {
     let workbook = new Workbook();
     let totalAmount = 0;
     let totalFuel = 0;
-    carFuel.map((car) => {
-      totalAmount = totalAmount + car.amount;
-      totalFuel = totalFuel + car.quantity;
+    filteredFuel.forEach((f) => {
+      totalAmount += f.amount || 0;
+      totalFuel += f.quantity || 0;
     });
-    let title = `${" "} ${" "} ${" "} ${" "} ${" "} ${" "} ${"Fuel Maintenance "}`;
-    let subTitle = `${" "} ${" "} ${" "} ${" "} ${" "} ${" "} ${"Fuel Maintenance for"} ${
-      car?.carName
-    }-${car?.carNumber}`;
-    let headers = ["Date", " ", "Reading", "Amount", "Fuel Qty(liter)"];
-    // Convert users data to a csv
-    let usersCsv = carFuel?.reduce((acc, car, i) => {
+    let headers = ["Date", "Car", "Reading", "Amount", "Fuel Qty(liter)"];
+    let usersCsv = filteredFuel.reduce((acc, f) => {
       acc.push([
-        `${displayDateFormate(car?.date)}`,
-        ` `,
-        `${car?.reading}`,
-        `${car?.amount}`,
-        `${car?.quantity}`,
+        `${displayDateFormate(f?.date)}`,
+        `${f.carName}-${f.carNumber}`,
+        `${f?.reading}`,
+        `${f?.amount}`,
+        `${f?.quantity}`,
       ]);
       return acc;
     }, []);
     let workSheet = workbook.addWorksheet("Fuel Data");
-    let titleRow = workSheet.addRow([title]);
+    let titleRow = workSheet.addRow(["Fuel Maintenance"]);
     titleRow.font = {
       name: "Roboto sans-serif",
       family: 4,
       size: 12,
       bold: true,
     };
-    let headerDescription = workSheet.addRow([subTitle]);
-    headerDescription.font = {
-      name: "Roboto sans-serif",
-      family: 4,
-      size: 8,
-    };
     workSheet.addRow([]);
     let headerRow = workSheet.addRow(headers);
-    headerRow.eachCell((cell, number) => {
+    headerRow.eachCell((cell) => {
       cell.fill = {
         type: "pattern",
         pattern: "solid",
@@ -105,226 +110,125 @@ const FuelHistory = () => {
         right: { style: "thin" },
       };
     });
-    const dateCol = workSheet.getColumn(1);
-    dateCol.width = 15;
-    usersCsv.forEach((d) => {
-      let row = workSheet.addRow(d);
-      let qty = row.getCell(5);
-    });
-    let footerTotal = [
+    workSheet.getColumn(1).width = 15;
+    usersCsv.forEach((d) => workSheet.addRow(d));
+    workSheet.addRow([
       " ",
       "Total",
       "",
       `${totalAmount}`,
       `${totalFuel.toFixed(2)}`,
-    ];
-    let footerStart = [
-      " ",
-      "",
-      "",
-      "Start Km",
-      `${reading?.readings?.startReading}`,
-    ];
-    let footerEnd = [" ", "", "", "End Km", `${reading?.readings?.endReading}`];
-    let footerTotalReading = [
-      " ",
-      "",
-      "",
-      "Total Reading",
-      `${reading?.readings?.endReading - reading?.readings?.startReading}`,
-    ];
-
-    let footerAvg = [
-      " ",
-      "",
-      "",
-      "Average",
-      `${(
-        (reading?.readings?.endReading - reading?.readings?.startReading) /
-        totalFuel
-      ).toFixed(2)}`,
-    ];
-    workSheet.addRow(footerTotal);
-    workSheet.addRow([]);
-    workSheet.addRow(footerStart);
-    workSheet.addRow(footerEnd);
-    workSheet.addRow(footerTotalReading);
-    workSheet.addRow(footerAvg);
+    ]);
     workbook.xlsx.writeBuffer().then((data) => {
       let blob = new Blob([data], {
-        type:
-          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      fs.saveAs(
-        blob,
-        `${car?.carName}-${car?.carNumber}_Maintenance_History.xlsx`,
-      );
+      fs.saveAs(blob, "Fuel_History.xlsx");
     });
-  };
-
-  const sortFuelByDate = () => {
-    carFuel?.sort((a, b) => {
-      return moment(b?.date, "DD-MM-YYYY").diff(moment(a?.date, "DD-MM-YYYY"));
-    });
-  };
-
-  const searchMaintenance = () => {
-    if (startDate !== null && endDate !== null) {
-      let start = moment(startDate).subtract(1, "days");
-      let carArr = [];
-      car?.fuelMaintenance.forEach((fuel) => {
-        if (dateFormate(start) <= dateFormate(fuel.date)) {
-          if (dateFormate(endDate) >= dateFormate(fuel.date)) {
-            carArr.push(fuel);
-          }
-        }
-      });
-
-      setCarFuel(carArr);
-      sortFuelByDate();
-    } else {
-      setCarFuel(car?.fuelMaintenance);
-      sortFuelByDate();
-    }
-    dispatch(
-      getCarReading(dateFormate(startDate), dateFormate(endDate), car._id),
-    );
   };
 
   return (
     <>
       <PageTitle title="Fuel History" />
-      <Grid
-        container
-        direction="row"
-        justify="space-between"
-        alignItems="center"
-      >
-        <Grid xs={4}></Grid>
-        <Grid xs={4}>
-          <FormControl
-            style={{
-              width: "210px",
-            }}
-            variant="outlined"
-            autoWidth
-          >
-            <InputLabel id="select-label">
-              <em>Choose Car</em>
-            </InputLabel>
-            <Select
-              labelId="select-label"
-              label="Choose Car"
-              onChange={(e) => {
-                dispatch(getCarDetails(e.target.value));
-              }}
-              autoWidth
-            >
-              <MenuItem value="">
-                <em>Choose Car</em>
-              </MenuItem>
-              {cars.map((c) => {
-                return (
-                  <MenuItem value={c._id} key={c._id}>
-                    {c.carName + "-" + c.carNumber}
-                  </MenuItem>
-                );
-              })}
-            </Select>
-          </FormControl>
-        </Grid>
-        <Grid xs={4}></Grid>
-        {
-          car?.fuelMaintenance?.length > 0 && (
-            <Grid
-              item
-              xs={12}
+      <Grid item xs={12}>
+        <Widget
+          style={{ height: "calc(100vh - 120px)" }}
+          header={
+            <div
               style={{
-                marginTop: "2%",
+                display: "flex",
+                alignItems: "center",
+                gap: 16,
+                width: "100%",
+                flexWrap: "wrap",
               }}
             >
-              <Widget
-                style={{
-                  height: "500px",
+              <TextField
+                label="Choose Car"
+                variant="outlined"
+                size="small"
+                select
+                value={carFilter}
+                onChange={(e) => setCarFilter(e.target.value)}
+                style={{ minWidth: 220 }}
+                SelectProps={{
+                  MenuProps: {
+                    anchorOrigin: { vertical: "bottom", horizontal: "left" },
+                    transformOrigin: { vertical: "top", horizontal: "left" },
+                    PaperProps: { style: { maxHeight: 300, marginTop: 4 } },
+                  },
                 }}
-                header={
-                  <div className={classes.mainChartHeader}>
-                    <div className={classes.mainChartHeaderLabels}>
-                      <div className={classes.mainChartHeaderLabel}>
-                        <div>
-                          <LocalizationProvider dateAdapter={AdapterDateFns}>
-                            <Stack spacing={4} sx={{ width: "180px" }}>
-                              <DatePicker
-                                label="Start Date"
-                                renderInput={(params) => (
-                                  <TextField {...params} />
-                                )}
-                                inputFormat="dd/MM/yyyy"
-                                clearable={true}
-                                value={startDate}
-                                onChange={(newValue) => {
-                                  setStartDate(newValue);
-                                }}
-                              />
-                            </Stack>
-                          </LocalizationProvider>
-                        </div>
-                      </div>
-                      <div className={classes.mainChartHeaderLabel}>
-                        <LocalizationProvider dateAdapter={AdapterDateFns}>
-                          <Stack spacing={4} sx={{ width: "180px" }}>
-                            <DatePicker
-                              label="End Date"
-                              minDate={startDate}
-                              renderInput={(params) => (
-                                <TextField {...params} />
-                              )}
-                              clearable={true}
-                              value={endDate}
-                              inputFormat="dd/MM/yyyy"
-                              onChange={(newValue) => {
-                                setEndDate(newValue);
-                                searchMaintenance();
-                              }}
-                            />
-                          </Stack>
-                        </LocalizationProvider>
-                      </div>
-                    </div>
-
-                    <div className={classes.mainChartHeaderLabels}>
-                      <div className={classes.mainChartHeaderLabel}>
-                        <div>
-                          <IconButton
-                            onClick={exportToCsv}
-                            disabled={endDate ? false : true}
-                          >
-                            <DownloadIcon />
-                          </IconButton>
-                        </div>
-                      </div>
-                      <div className={classes.mainChartHeaderLabel}>
-                        <></>
-                      </div>
-                    </div>
-                  </div>
-                }
-                upperTitle
-                noBodyPadding
-                // bodyClass={classes.tableWidget}
+                InputProps={{
+                  endAdornment: carFilter ? (
+                    <InputAdornment position="end" style={{ marginRight: 16 }}>
+                      <IconButton
+                        size="small"
+                        onClick={() => setCarFilter("")}
+                        style={{ padding: 2 }}
+                      >
+                        <ClearIcon style={{ fontSize: 18 }} />
+                      </IconButton>
+                    </InputAdornment>
+                  ) : null,
+                }}
               >
-                {carFuel?.length > 0 && (
-                  <FuelHistoryTable
-                    carFuel={carFuel}
-                    loading={loading}
-                    car={car}
-                  />
-                )}
-              </Widget>
-            </Grid>
-          )
-          // <FuelHistoryTable car={car} />
-        }
+                <MenuItem value="">All Cars</MenuItem>
+                {cars?.map((c) => (
+                  <MenuItem value={c._id} key={c._id}>
+                    {c.carName + " - " + c.carNumber}
+                  </MenuItem>
+                ))}
+              </TextField>
+
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <DatePicker
+                  label="Date"
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      size="small"
+                      style={{ minWidth: 180 }}
+                      InputProps={{
+                        ...params.InputProps,
+                        endAdornment: (
+                          <>
+                            {dateFilter && (
+                              <InputAdornment position="end">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => setDateFilter(null)}
+                                  style={{ padding: 2 }}
+                                >
+                                  <ClearIcon style={{ fontSize: 18 }} />
+                                </IconButton>
+                              </InputAdornment>
+                            )}
+                            {params.InputProps?.endAdornment}
+                          </>
+                        ),
+                      }}
+                    />
+                  )}
+                  inputFormat="dd/MM/yyyy"
+                  value={dateFilter}
+                  onChange={(newValue) => setDateFilter(newValue)}
+                />
+              </LocalizationProvider>
+
+              <IconButton onClick={exportToCsv} style={{ marginLeft: "auto" }}>
+                <DownloadIcon />
+              </IconButton>
+            </div>
+          }
+          upperTitle
+          noBodyPadding
+        >
+          <FuelHistoryTable
+            carFuel={filteredFuel}
+            loading={loading}
+            car={selectedCar}
+          />
+        </Widget>
       </Grid>
     </>
   );

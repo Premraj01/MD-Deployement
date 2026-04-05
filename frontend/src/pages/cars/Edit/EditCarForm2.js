@@ -72,10 +72,8 @@ const EditCarForm2 = () => {
 
   const [carPurchaseInvoice, setCarPurchaseInvoice] = useState("");
   const [carPurchaseInvoiceDate, setCarPurchaseInvoiceDate] = useState(null);
-  const [
-    carPurchaseInvoiceUploading,
-    setCarPurchaseInvoiceUploading,
-  ] = useState("");
+  const [carPurchaseInvoiceUploading, setCarPurchaseInvoiceUploading] =
+    useState("");
 
   const [PUCNumber, setPUCNumber] = useState("");
   const [PUCStartDate, setPUCStartDate] = useState(null);
@@ -107,7 +105,7 @@ const EditCarForm2 = () => {
   const { loading, error, car } = carDetails;
 
   useEffect(() => {
-    dispatch(getCarList());
+    dispatch(getCarList("", 1, 1000, ""));
     if (successUpdate) {
       dispatch({ type: CAR_UPDATE_RESET });
     } else if (error) {

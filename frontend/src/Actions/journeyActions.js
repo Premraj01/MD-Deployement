@@ -1,5 +1,5 @@
 import axios from "axios";
-import { AppConst, BASE_URL } from "../constants/appConstants";
+import { AppConst } from "../constants/appConstants";
 import {
   JOURNEY_LIST_REQUEST,
   JOURNEY_LIST_SUCCESS,
@@ -15,87 +15,90 @@ import {
   JOURNEY_DETAILS_FAIL,
 } from "../constants/journeyConstants";
 
-export const getJourneyList = (keyword = "", pageNumber = "") => async (
-  dispatch,
-  getState,
-) => {
-  try {
-    dispatch({
-      type: JOURNEY_LIST_REQUEST,
-    });
+export const getJourneyList =
+  (
+    keyword = "",
+    page = 1,
+    pageSize = 10,
+    status = "",
+    driverId = "",
+    carNumber = "",
+  ) =>
+  async (dispatch, getState) => {
+    try {
+      dispatch({
+        type: JOURNEY_LIST_REQUEST,
+      });
 
-    const {
-      adminLogin: { adminInfo },
-    } = getState();
+      const {
+        adminLogin: { adminInfo },
+      } = getState();
 
-    const config = {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${adminInfo.token}`,
-      },
-    };
+      const config = {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminInfo.token}`,
+        },
+      };
 
-    const { data } = await axios.get(
-      `${AppConst.BASE_URL}/api/admin/journey?keyword=${keyword}`,
-      config,
-    );
+      const { data } = await axios.get(
+        `${AppConst.BASE_URL}/api/admin/journey?keyword=${keyword}&page=${page}&pageSize=${pageSize}&status=${status}&driverId=${driverId}&carNumber=${carNumber}`,
+        config,
+      );
 
-    dispatch({
-      type: JOURNEY_LIST_SUCCESS,
-      payload: data,
-    });
-  } catch (error) {
-    dispatch({
-      type: JOURNEY_LIST_FAIL,
-      payload:
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message,
-    });
-  }
-};
+      dispatch({
+        type: JOURNEY_LIST_SUCCESS,
+        payload: data,
+      });
+    } catch (error) {
+      dispatch({
+        type: JOURNEY_LIST_FAIL,
+        payload:
+          error.response && error.response.data.message
+            ? error.response.data.message
+            : error.message,
+      });
+    }
+  };
 
-export const getJourneyDetails = (
-  id,
-  keyword = "",
-  startDate = "",
-  endDate = "",
-) => async (dispatch, getState) => {
-  try {
-    dispatch({
-      type: JOURNEY_DETAILS_REQUEST,
-    });
+export const getJourneyDetails =
+  (id, keyword = "", startDate = "", endDate = "") =>
+  async (dispatch, getState) => {
+    try {
+      dispatch({
+        type: JOURNEY_DETAILS_REQUEST,
+      });
 
-    const {
-      adminLogin: { adminInfo },
-    } = getState();
+      const {
+        adminLogin: { adminInfo },
+      } = getState();
 
-    const config = {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${adminInfo.token}`,
-      },
-    };
+      const config = {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminInfo.token}`,
+        },
+      };
 
-    const { data } = await axios.get(
-      `${AppConst.BASE_URL}/api/admin/journey/${id}?keyword=${keyword}&endDate=${endDate}&startDate=${startDate}`,
-      config,
-    );
+      const { data } = await axios.get(
+        `${AppConst.BASE_URL}/api/admin/journey/${id}?keyword=${keyword}&endDate=${endDate}&startDate=${startDate}`,
+        config,
+      );
 
-    dispatch({
-      type: JOURNEY_DETAILS_SUCCESS,
-      payload: data,
-    });
-  } catch (error) {
-    dispatch({
-      type: JOURNEY_DETAILS_FAIL,
-      payload:
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message,
-    });
-  }
-};
+      dispatch({
+        type: JOURNEY_DETAILS_SUCCESS,
+        payload: data,
+      });
+    } catch (error) {
+      dispatch({
+        type: JOURNEY_DETAILS_FAIL,
+        payload:
+          error.response && error.response.data.message
+            ? error.response.data.message
+            : error.message,
+      });
+    }
+  };
 
 export const updateJourney = (journey, status, id) => async (dispatch) => {
   try {
@@ -149,7 +152,11 @@ export const updateReading = (driverId) => async (dispatch) => {
       },
     };
 
-    const { data } = await axios.post(`/api/admin/journey`, driverId, config);
+    const { data } = await axios.post(
+      `${AppConst.BASE_URL}/api/admin/journey`,
+      driverId,
+      config,
+    );
 
     dispatch({
       type: JOURNEY_READING_SUCCESS,

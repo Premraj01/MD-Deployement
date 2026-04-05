@@ -25,27 +25,23 @@ const MonthlyTripReading = ({ drivers }) => {
   };
 
   return (
-    <>
-      {driver?.map((notification) => (
-        <MenuItem
-          key={notification.id}
-          // onClick={() => setNotificationsMenu(null)}
-          className={classes.headerMenuItem}
-        >
-          <>
-            <div className={classes.messageContainer}>
-              <Typography style={{ fontSize: "12px" }}>
-                <span>
-                  {notification.firstName} {notification.lastName}
-                </span>{" "}
-                has completed <span>{notification.monthlyTripReading} Km</span>{" "}
-                for this month.
-              </Typography>
-            </div>
-          </>
-        </MenuItem>
-      ))}
-    </>
+    driver?.map((notification) => (
+      <MenuItem
+        key={notification.id}
+        // onClick={() => setNotificationsMenu(null)}
+        className={classes.headerMenuItem}
+      >
+        <div className={classes.messageContainer}>
+          <Typography style={{ fontSize: "12px" }}>
+            <span>
+              {notification.firstName} {notification.lastName}
+            </span>{" "}
+            has completed <span>{notification.monthlyTripReading} Km</span> for
+            this month.
+          </Typography>
+        </div>
+      </MenuItem>
+    )) || null
   );
 };
 

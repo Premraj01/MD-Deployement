@@ -76,18 +76,40 @@ const registerCar = asyncHandler(async (req, res) => {
 //@access Public
 
 const getCars = asyncHandler(async (req, res) => {
-  const keyword = req.query.keyword
-    ? {
-        $or: [
-          { carName: new RegExp(req.query.keyword, "i") },
-          { carNumber: new RegExp(req.query.keyword, "i") },
-        ],
-      }
-    : {};
+  const pageSize = Number(req.query.pageSize) || 10;
+  const page = Number(req.query.page) || 1;
 
-  const cars = await Car.find({ ...keyword });
+  const conditions = [];
 
-  res.json({ cars });
+  if (req.query.keyword) {
+    conditions.push({
+      $or: [
+        { carName: new RegExp(req.query.keyword, "i") },
+        { carNumber: new RegExp(req.query.keyword, "i") },
+      ],
+    });
+  }
+
+  if (req.query.status === "assigned") {
+    conditions.push({ carStatus: true });
+  } else if (req.query.status === "unassigned") {
+    conditions.push({ carStatus: false });
+  }
+
+  const filter = conditions.length > 0 ? { $and: conditions } : {};
+
+  const totalCount = await Car.countDocuments(filter);
+  const cars = await Car.find(filter)
+    .sort({ carStatus: -1 })
+    .limit(pageSize)
+    .skip(pageSize * (page - 1));
+
+  res.json({
+    cars,
+    page,
+    pages: Math.ceil(totalCount / pageSize),
+    totalCount,
+  });
 });
 
 //@desc Fetch single car

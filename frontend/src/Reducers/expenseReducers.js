@@ -5,6 +5,9 @@ import {
   EXPENSE_LIST_REQUEST,
   EXPENSE_LIST_SUCCESS,
   EXPENSE_LIST_FAIL,
+  EXPENSE_UPDATE_DEPARTMENT_REQUEST,
+  EXPENSE_UPDATE_DEPARTMENT_SUCCESS,
+  EXPENSE_UPDATE_DEPARTMENT_FAIL,
 } from "../constants/expenseConstants";
 
 export const addExpenseReducer = (state = {}, action) => {
@@ -28,7 +31,10 @@ export const expenseListReducer = (state = { expenses: [] }, action) => {
     case EXPENSE_LIST_SUCCESS:
       return {
         loading: false,
-        expenses: action.payload,
+        expenses: action.payload.expenses,
+        page: action.payload.page,
+        pages: action.payload.pages,
+        totalCount: action.payload.totalCount,
       };
     case EXPENSE_LIST_FAIL:
       return { loading: false, error: action.payload };
@@ -39,15 +45,15 @@ export const expenseListReducer = (state = { expenses: [] }, action) => {
 };
 export const updateDepartmentReducer = (state = { expenses: {} }, action) => {
   switch (action.type) {
-    case EXPENSE_LIST_REQUEST:
+    case EXPENSE_UPDATE_DEPARTMENT_REQUEST:
       return { loading: true, expenses: {} };
-    case EXPENSE_LIST_SUCCESS:
+    case EXPENSE_UPDATE_DEPARTMENT_SUCCESS:
       return {
         loading: false,
         success: true,
         expenses: action.payload,
       };
-    case EXPENSE_LIST_FAIL:
+    case EXPENSE_UPDATE_DEPARTMENT_FAIL:
       return { loading: false, error: action.payload };
 
     default:

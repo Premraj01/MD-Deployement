@@ -1,6 +1,6 @@
 // export const BASE_URL = "http://agarwalmotordiary.herokuapp.com";
 export const AppConst = {
-  BASE_URL: "http://localhost:5000",
+  BASE_URL: "http://localhost:5001",
   DEPARTMENT_LIST: [
     "Admin",
     "Central Railway-Sr DSTE",

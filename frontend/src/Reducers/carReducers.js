@@ -68,6 +68,7 @@ export const carListReducer = (state = { cars: [] }, action) => {
         cars: action.payload.cars,
         pages: action.payload.pages,
         page: action.payload.page,
+        totalCount: action.payload.totalCount,
       };
     case CAR_LIST_FAIL:
       return { loading: false, error: action.payload };

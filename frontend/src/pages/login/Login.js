@@ -20,17 +20,11 @@ import useStyles from "./styles";
 import logo from "../../assets/logo.jpeg";
 import google from "../../images/google.svg";
 
-// context
 import { login } from "../../Actions/adminActions";
 
 const Login = ({ history, location }) => {
   var classes = useStyles();
   const dispatch = useDispatch();
-
-  // global
-  // var userDispatch = useUserDispatch();
-
-  // local
   var [isLoading] = useState(false);
   var [activeTabId, setActiveTabId] = useState(0);
   var [nameValue, setNameValue] = useState("");
@@ -257,7 +251,7 @@ const Login = ({ history, location }) => {
                 size="large"
                 className={classnames(
                   classes.googleButton,
-                  classes.googleButtonCreating
+                  classes.googleButtonCreating,
                 )}
               >
                 <img src={google} alt="google" className={classes.googleIcon} />
@@ -266,18 +260,6 @@ const Login = ({ history, location }) => {
             </React.Fragment>
           )}
         </div>
-        <Typography color="primary" className={classes.copyright}>
-          <a
-            style={{ textDecoration: "none", color: "inherit" }}
-            href="mailto:kopssolutions@gmail.com"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            {" "}
-            © {new Date().getFullYear()} Work Bench , Solutions. All rights are
-            reserved.
-          </a>
-        </Typography>
       </div>
     </Grid>
   );

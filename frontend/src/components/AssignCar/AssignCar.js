@@ -193,6 +193,11 @@ const AssignCar = ({ driver, car, cars }) => {
                   setCarId(e.target.value);
                 }}
                 autoWidth
+                MenuProps={{
+                  getContentAnchorEl: null,
+                  anchorOrigin: { vertical: "bottom", horizontal: "left" },
+                  transformOrigin: { vertical: "top", horizontal: "left" },
+                }}
               >
                 <MenuItem value="">
                   <em>Choose Car</em>

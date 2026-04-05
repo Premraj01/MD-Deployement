@@ -9,21 +9,54 @@ import moment from "moment";
 //@access Public
 
 const getJourneys = asyncHandler(async (req, res) => {
-  const journeys = await Journey.find(
-    req.query.keyword
-      ? {
-          $or: [
-            { "driver.mobileNumber": new RegExp(req.query.keyword, "i") },
-            { "driver.firstName": new RegExp(req.query.keyword, "i") },
-            { "driver.lastName": new RegExp(req.query.keyword, "i") },
-          ],
-        }
+  const pageSize = Number(req.query.pageSize) || 10;
+  const page = Number(req.query.page) || 1;
+
+  // Build filter query
+  let filter = {};
+  const conditions = [];
+
+  if (req.query.keyword) {
+    conditions.push({
+      $or: [
+        { "driver.mobileNumber": new RegExp(req.query.keyword, "i") },
+        { "driver.firstName": new RegExp(req.query.keyword, "i") },
+        { "driver.lastName": new RegExp(req.query.keyword, "i") },
+      ],
+    });
+  }
+
+  if (req.query.status) {
+    const statusValue =
+      req.query.status === "submitted" ? "pending" : req.query.status;
+    conditions.push({ "journey.status": statusValue });
+  }
+
+  if (req.query.driverId) {
+    conditions.push({ "journey.driverId": req.query.driverId });
+  }
+
+  if (req.query.carNumber) {
+    conditions.push({
+      "car.carNumber": new RegExp(req.query.carNumber, "i"),
+    });
+  }
+
+  if (conditions.length > 0) {
+    filter = { $and: conditions };
+  }
+
+  // Get counts for all statuses (unfiltered by status for dashboard cards)
+  const allJourneys = await Journey.find(
+    conditions.filter((c) => !c["journey.status"]).length > 0
+      ? { $and: conditions.filter((c) => !c["journey.status"]) }
       : {}
   );
+
   let pendingJourneyCount = 0;
   let acceptedJourneyCount = 0;
   let rejectedJourneyCount = 0;
-  journeys.map((j) => {
+  allJourneys.forEach((j) => {
     if (j.journey.status === "accepted") {
       acceptedJourneyCount++;
     } else if (j.journey.status === "rejected") {
@@ -33,8 +66,17 @@ const getJourneys = asyncHandler(async (req, res) => {
     }
   });
 
+  const totalCount = await Journey.countDocuments(filter);
+  const journeys = await Journey.find(filter)
+    .sort({ "journey.journeyDate": -1 })
+    .limit(pageSize)
+    .skip(pageSize * (page - 1));
+
   res.json({
     journeys,
+    page,
+    pages: Math.ceil(totalCount / pageSize),
+    totalCount,
     pendingJourneyCount,
     acceptedJourneyCount,
     rejectedJourneyCount,

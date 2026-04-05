@@ -1,5 +1,5 @@
 import axios from "axios";
-import { AppConst, BASE_URL } from "../constants/appConstants";
+import { AppConst } from "../constants/appConstants";
 import {
   ADD_EXPENSE_REQUEST,
   ADD_EXPENSE_SUCCESS,
@@ -26,7 +26,11 @@ export const addExpense = (expense) => async (dispatch) => {
         "Content-Type": "application/json",
       },
     };
-    const { data } = await axios.post("/api/admin/expense", expense, config);
+    const { data } = await axios.post(
+      `${AppConst.BASE_URL}/api/admin/expense`,
+      expense,
+      config,
+    );
 
     dispatch({
       type: ADD_EXPENSE_SUCCESS,
@@ -43,47 +47,45 @@ export const addExpense = (expense) => async (dispatch) => {
   }
 };
 
-export const updateExpense = (expense, status, id, driver) => async (
-  dispatch,
-) => {
-  try {
-    dispatch({
-      type: EXPENSE_UPDATE_REQUEST,
-    });
+export const updateExpense =
+  (expense, status, id, driver) => async (dispatch) => {
+    try {
+      dispatch({
+        type: EXPENSE_UPDATE_REQUEST,
+      });
 
-    const config = {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    };
+      const config = {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      };
 
-    const expenseStatus = {
-      expense: expense,
-      status: status,
-      driverId: driver,
-    };
+      const expenseStatus = {
+        expense: expense,
+        status: status,
+        driverId: driver,
+      };
 
-    const { data } = await axios.put(
-      `/api/admin/expense/${id}`,
-      expenseStatus,
+      const { data } = await axios.put(
+        `${AppConst.BASE_URL}/api/admin/expense/${id}`,
+        expenseStatus,
+        config,
+      );
 
-      config,
-    );
-
-    dispatch({
-      type: EXPENSE_UPDATE_SUCCESS,
-      payload: data,
-    });
-  } catch (error) {
-    dispatch({
-      type: EXPENSE_UPDATE_FAIL,
-      payload:
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message,
-    });
-  }
-};
+      dispatch({
+        type: EXPENSE_UPDATE_SUCCESS,
+        payload: data,
+      });
+    } catch (error) {
+      dispatch({
+        type: EXPENSE_UPDATE_FAIL,
+        payload:
+          error.response && error.response.data.message
+            ? error.response.data.message
+            : error.message,
+      });
+    }
+  };
 
 export const updateExpenseDepartment = (id, department) => async (dispatch) => {
   try {
@@ -97,7 +99,7 @@ export const updateExpenseDepartment = (id, department) => async (dispatch) => {
       },
     };
     const { data } = await axios.put(
-      `/api/admin/expense/department/${id}?department=${department}`,
+      `${AppConst.BASE_URL}/api/admin/expense/department/${id}?department=${department}`,
       config,
     );
 
@@ -116,42 +118,47 @@ export const updateExpenseDepartment = (id, department) => async (dispatch) => {
   }
 };
 
-export const getExpense = (
-  keyword = "",
-  startDate = "",
-  endDate = "",
-) => async (dispatch, getState) => {
-  try {
-    dispatch({
-      type: EXPENSE_LIST_REQUEST,
-    });
+export const getExpense =
+  (
+    keyword = "",
+    page = 1,
+    pageSize = 10,
+    status = "",
+    expenseType = "",
+    date = "",
+  ) =>
+  async (dispatch, getState) => {
+    try {
+      dispatch({
+        type: EXPENSE_LIST_REQUEST,
+      });
 
-    const {
-      adminLogin: { adminInfo },
-    } = getState();
+      const {
+        adminLogin: { adminInfo },
+      } = getState();
 
-    const config = {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${adminInfo.token}`,
-      },
-    };
-    const { data } = await axios.get(
-      `${AppConst.BASE_URL}/api/admin/expense?keyword=${keyword}&endDate=${endDate}&startDate=${startDate}`,
-      config,
-    );
+      const config = {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminInfo.token}`,
+        },
+      };
+      const { data } = await axios.get(
+        `${AppConst.BASE_URL}/api/admin/expense?keyword=${keyword}&page=${page}&pageSize=${pageSize}&status=${status}&expenseType=${expenseType}&date=${date}`,
+        config,
+      );
 
-    dispatch({
-      type: EXPENSE_LIST_SUCCESS,
-      payload: data,
-    });
-  } catch (error) {
-    dispatch({
-      type: EXPENSE_LIST_FAIL,
-      payload:
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message,
-    });
-  }
-};
+      dispatch({
+        type: EXPENSE_LIST_SUCCESS,
+        payload: data,
+      });
+    } catch (error) {
+      dispatch({
+        type: EXPENSE_LIST_FAIL,
+        payload:
+          error.response && error.response.data.message
+            ? error.response.data.message
+            : error.message,
+      });
+    }
+  };

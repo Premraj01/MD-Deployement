@@ -32,14 +32,6 @@ import { getDriversList } from "../../Actions/driverActions";
 import { logout } from "../../Actions/adminActions";
 import MonthlyTripReading from "./MonthlyTripReading";
 
-// context
-// import {
-//   useLayoutState,
-//   useLayoutDispatch,
-//   toggleSidebar,
-// } from "../../context/LayoutContext";
-// import { useUserDispatch, signOut } from "../../context/UserContext";
-
 const messages = [
   {
     id: 0,
@@ -95,7 +87,7 @@ export default function Header(props) {
   var [profileMenu, setProfileMenu] = useState(null);
 
   useEffect(() => {
-    dispatch(getDriversList());
+    dispatch(getDriversList("", 1, 1000, ""));
     setAdmin(JSON.parse(localStorage.getItem("adminInfo")));
   }, [dispatch]);
 
@@ -107,7 +99,7 @@ export default function Header(props) {
           onClick={() => dispatch(toggleSidebar())}
           className={classNames(
             classes.headerMenuButtonSandwich,
-            classes.headerMenuButtonCollapse
+            classes.headerMenuButtonCollapse,
           )}
         >
           {isSidebarOpened ? (
@@ -115,7 +107,7 @@ export default function Header(props) {
               classes={{
                 root: classNames(
                   classes.headerIcon,
-                  classes.headerIconCollapse
+                  classes.headerIconCollapse,
                 ),
               }}
             />
@@ -124,7 +116,7 @@ export default function Header(props) {
               classes={{
                 root: classNames(
                   classes.headerIcon,
-                  classes.headerIconCollapse
+                  classes.headerIconCollapse,
                 ),
               }}
             />
@@ -195,7 +187,7 @@ export default function Header(props) {
               <div
                 className={classNames(
                   classes.messageNotificationSide,
-                  classes.messageNotificationBodySide
+                  classes.messageNotificationBodySide,
                 )}
               >
                 <Typography weight="medium" gutterBottom>
@@ -225,7 +217,27 @@ export default function Header(props) {
           className={classes.headerMenu}
           disableAutoFocusItem
         >
-          <MonthlyTripReading drivers={drivers} />
+          {drivers
+            ?.filter(
+              (d) => d.monthlyTripReading > 1150 && d.status !== "inactive",
+            )
+            .map((notification) => (
+              <MenuItem
+                key={notification._id}
+                className={classes.headerMenuItem}
+              >
+                <div className={classes.messageContainer}>
+                  <Typography style={{ fontSize: "12px" }}>
+                    <span>
+                      {notification.firstName} {notification.lastName}
+                    </span>{" "}
+                    has completed{" "}
+                    <span>{notification.monthlyTripReading} Km</span> for this
+                    month.
+                  </Typography>
+                </div>
+              </MenuItem>
+            ))}
         </Menu>
 
         <Menu

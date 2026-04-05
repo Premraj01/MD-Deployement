@@ -76,45 +76,44 @@ export const saveStep1Details = (data) => (dispatch) => {
   localStorage.setItem("step1Details", JSON.stringify(data));
 };
 
-export const getCarList = (keyword = "", pageNumber = "") => async (
-  dispatch,
-  getState,
-) => {
-  try {
-    dispatch({
-      type: CAR_LIST_REQUEST,
-    });
+export const getCarList =
+  (keyword = "", page = 1, pageSize = 10, status = "") =>
+  async (dispatch, getState) => {
+    try {
+      dispatch({
+        type: CAR_LIST_REQUEST,
+      });
 
-    const {
-      adminLogin: { adminInfo },
-    } = getState();
+      const {
+        adminLogin: { adminInfo },
+      } = getState();
 
-    const config = {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${adminInfo.token}`,
-      },
-    };
+      const config = {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminInfo.token}`,
+        },
+      };
 
-    const { data } = await axios.get(
-      `${AppConst.BASE_URL}/api/admin/cars?keyword=${keyword}`,
-      config,
-    );
+      const { data } = await axios.get(
+        `${AppConst.BASE_URL}/api/admin/cars?keyword=${keyword}&page=${page}&pageSize=${pageSize}&status=${status}`,
+        config,
+      );
 
-    dispatch({
-      type: CAR_LIST_SUCCESS,
-      payload: data,
-    });
-  } catch (error) {
-    dispatch({
-      type: CAR_LIST_FAIL,
-      payload:
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message,
-    });
-  }
-};
+      dispatch({
+        type: CAR_LIST_SUCCESS,
+        payload: data,
+      });
+    } catch (error) {
+      dispatch({
+        type: CAR_LIST_FAIL,
+        payload:
+          error.response && error.response.data.message
+            ? error.response.data.message
+            : error.message,
+      });
+    }
+  };
 
 export const getCarDetails = (id) => async (dispatch, getState) => {
   try {
@@ -249,39 +248,38 @@ export const getCarMaintenance = (carId, maintenanceId) => async (dispatch) => {
   }
 };
 
-export const updateMaintenance = (carId, maintenanceId, maintenance) => async (
-  dispatch,
-) => {
-  try {
-    dispatch({
-      type: CAR_UPDATE_MAINTENANCE_REQUEST,
-    });
+export const updateMaintenance =
+  (carId, maintenanceId, maintenance) => async (dispatch) => {
+    try {
+      dispatch({
+        type: CAR_UPDATE_MAINTENANCE_REQUEST,
+      });
 
-    const config = {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    };
-    const { data } = await axios.put(
-      `${AppConst.BASE_URL}/api/admin/cars/otherMaintenance/${carId}/${maintenanceId}`,
-      maintenance,
-      config,
-    );
+      const config = {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      };
+      const { data } = await axios.put(
+        `${AppConst.BASE_URL}/api/admin/cars/otherMaintenance/${carId}/${maintenanceId}`,
+        maintenance,
+        config,
+      );
 
-    dispatch({
-      type: CAR_UPDATE_MAINTENANCE_SUCCESS,
-      payload: data,
-    });
-  } catch (error) {
-    dispatch({
-      type: CAR_UPDATE_MAINTENANCE_FAIL,
-      payload:
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message,
-    });
-  }
-};
+      dispatch({
+        type: CAR_UPDATE_MAINTENANCE_SUCCESS,
+        payload: data,
+      });
+    } catch (error) {
+      dispatch({
+        type: CAR_UPDATE_MAINTENANCE_FAIL,
+        payload:
+          error.response && error.response.data.message
+            ? error.response.data.message
+            : error.message,
+      });
+    }
+  };
 
 export const deleteFuelWithId = (id, fuelDeleteId) => async (dispatch) => {
   try {

@@ -7,39 +7,47 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  Box,
+  Link as MuiLink,
 } from "@material-ui/core";
-import { TbEditCircle } from "react-icons/tb";
 import fs from "file-saver";
 import {
   ListAltRounded as ListIcon,
   CloudDownload as DownloadIcon,
-  CloseRounded as CloseIcon,
+  MoreHoriz as MoreHorizIcon,
+  Edit as EditIcon,
+  Clear as ClearIcon,
 } from "@material-ui/icons";
-import { FaRupeeSign } from "react-icons/fa";
+import { Remove as HorizontalRuleIcon } from "@material-ui/icons";
+import Menu from "@material-ui/core/Menu";
+import MenuItem from "@material-ui/core/MenuItem";
+import { Divider } from "@material-ui/core";
 import useStyles from "../dashboard/styles";
-import { Box, Modal, Skeleton } from "@mui/material";
+import { Skeleton } from "@mui/material";
 import React, { useState } from "react";
 import { displayDateFormate } from "../../Services/DateFormate";
 import { Typography } from "../../components/Wrappers/Wrappers";
 import { Workbook } from "exceljs";
-import { Link } from "react-router-dom";
 
-const style = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  width: 400,
-  bgcolor: "background.paper",
-  border: "2px solid #000",
-  boxShadow: 24,
-};
+const displayValue = (value) =>
+  value !== undefined && value !== null && value !== "" ? (
+    value
+  ) : (
+    <HorizontalRuleIcon style={{ color: "#bdbdbd", fontSize: 18 }} />
+  );
 
 const MaintenanceTable = ({ maintenanceList, loading, car }) => {
   var classes = useStyles();
-  const [maintenancesList, setMaintenancesList] = useState("");
-  const [maintenancesModal, setMaintenanceModal] = useState(false);
+  const [anchorEl, setAnchorEl] = useState(null);
+  const [menuItem, setMenuItem_] = useState(null);
+  const [detailMaintenance, setDetailMaintenance] = useState(null);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [page, setPage] = useState(0);
 
   const exportToCsv = (carObj) => {
     let workbook = new Workbook();
@@ -154,8 +162,7 @@ const MaintenanceTable = ({ maintenanceList, loading, car }) => {
 
     workbook.xlsx.writeBuffer().then((data) => {
       let blob = new Blob([data], {
-        type:
-          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
       fs.saveAs(
         blob,
@@ -173,10 +180,10 @@ const MaintenanceTable = ({ maintenanceList, loading, car }) => {
           <Table stickyHeader className="mb-0">
             <TableHead>
               <TableRow>
+                <TableCell>Invoice Number</TableCell>
                 <TableCell>Date</TableCell>
                 <TableCell>Reading(in KM)</TableCell>
                 <TableCell>Servicing Center</TableCell>
-                <TableCell>Invoice Number</TableCell>
                 <TableCell>Tax</TableCell>
                 <TableCell>Payment Mode</TableCell>
                 <TableCell>Action</TableCell>
@@ -219,10 +226,10 @@ const MaintenanceTable = ({ maintenanceList, loading, car }) => {
             <Table stickyHeader className="mb-0">
               <TableHead>
                 <TableRow>
+                  <TableCell>Invoice Number</TableCell>
                   <TableCell>Date</TableCell>
                   <TableCell>Reading(in KM)</TableCell>
                   <TableCell>Servicing Center</TableCell>
-                  <TableCell>Invoice Number</TableCell>
                   <TableCell>Tax</TableCell>
                   <TableCell>Payment Mode</TableCell>
                   <TableCell>Action</TableCell>
@@ -230,133 +237,279 @@ const MaintenanceTable = ({ maintenanceList, loading, car }) => {
               </TableHead>
 
               <TableBody>
-                {maintenanceList.map((m, i) => {
-                  return (
-                    <TableRow key={i}>
-                      <TableCell>{displayDateFormate(m.date)}</TableCell>
-                      <TableCell>{m.reading}</TableCell>
-                      <TableCell>{m.servicingCenterName}</TableCell>
-                      <TableCell>{m.invoiceNumber}</TableCell>
-                      <TableCell>
-                        <Typography>CSGT:{m.CGST}%</Typography>
-                        <Typography>SGST:{m.SGST}%</Typography>
-                      </TableCell>
-                      <TableCell>{m.paymentMode}</TableCell>
-                      <TableCell>
-                        {" "}
-                        <div className={classes.mainChartHeader}>
-                          <div className={classes.mainChartHeaderLabels}>
-                            <div>
-                              <IconButton
-                                color="primary"
-                                className={classes.noPadding}
-                                onClick={() => {
-                                  setMaintenancesList(m);
-                                  setMaintenanceModal(true);
-                                }}
-                              >
-                                <ListIcon />
-                              </IconButton>
-                            </div>
-                            <div>
-                              <IconButton
-                                color="primary"
-                                onClick={() => exportToCsv(m)}
-                                className={classes.noPadding}
-                              >
-                                <DownloadIcon />
-                              </IconButton>
-                            </div>
-                            <div>
-                              <Link
-                                to={`/app/carMaintenance/edit/${car._id}/${m._id}`}
-                              >
-                                <IconButton
-                                  color="primary"
-                                  className={classes.noPadding}
-                                >
-                                  <TbEditCircle />
-                                </IconButton>
-                              </Link>
-                            </div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <Modal
-                        open={maintenancesModal}
-                        aria-labelledby="modal-modal-title"
-                        aria-describedby="modal-modal-description"
-                      >
-                        <Box sx={style}>
-                          <Grid
-                            container
-                            direction="row"
-                            justify="space-between"
-                            alignItems="center"
+                {maintenanceList
+                  .slice(page * 10, page * 10 + 10)
+                  .map((m, i) => {
+                    return (
+                      <TableRow key={i}>
+                        <TableCell>
+                          {m.invoiceNumber ? (
+                            <MuiLink
+                              component="button"
+                              variant="body2"
+                              onClick={() => {
+                                setDetailMaintenance(m);
+                                setShowDetailModal(true);
+                              }}
+                              style={{
+                                cursor: "pointer",
+                                textDecoration: "none",
+                                color: "#1976d2",
+                                fontWeight: 500,
+                              }}
+                            >
+                              {m.invoiceNumber}
+                            </MuiLink>
+                          ) : (
+                            <HorizontalRuleIcon
+                              style={{ color: "#bdbdbd", fontSize: 18 }}
+                            />
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {displayValue(displayDateFormate(m.date))}
+                        </TableCell>
+                        <TableCell>{displayValue(m.reading)}</TableCell>
+                        <TableCell>
+                          {displayValue(m.servicingCenterName)}
+                        </TableCell>
+                        <TableCell>
+                          <Typography>CGST:{m.CGST}%</Typography>
+                          <Typography>SGST:{m.SGST}%</Typography>
+                        </TableCell>
+                        <TableCell>{displayValue(m.paymentMode)}</TableCell>
+                        <TableCell>
+                          <IconButton
+                            onClick={(e) => {
+                              setAnchorEl(e.currentTarget);
+                              setMenuItem_(m);
+                            }}
+                            style={{ padding: 6 }}
+                            size="small"
                           >
-                            <Grid item xs={11}>
-                              <Typography
-                                style={{
-                                  margin: "6px",
-                                  fontWeight: "bold",
-                                }}
-                              >
-                                Total Amount:
-                                <FaRupeeSign />
-                                {maintenancesList?.totalAmount}
-                              </Typography>
-                            </Grid>
-                            <Grid item xs={1}>
-                              <Typography
-                                style={{
-                                  margin: "6px",
-                                  fontWidth: "bold",
-                                }}
-                              >
-                                <CloseIcon
-                                  style={{
-                                    cursor: "pointer",
-                                  }}
-                                  onClick={() => setMaintenanceModal(false)}
-                                />
-                              </Typography>
-                            </Grid>
-                          </Grid>
-                          <TableContainer>
-                            <Table stickyHeader className="mb-0">
-                              <TableHead>
-                                <TableRow>
-                                  <TableCell>sr.No</TableCell>
-                                  <TableCell>Type</TableCell>
-                                  <TableCell>Quantity</TableCell>
-                                  <TableCell>Amount</TableCell>
-                                </TableRow>
-                              </TableHead>
-
-                              <TableBody>
-                                {maintenancesList?.maintenances?.map((m, i) => {
-                                  return (
-                                    <TableRow key={i}>
-                                      <TableCell>{i + 1}</TableCell>
-                                      <TableCell>{m.type}</TableCell>
-                                      <TableCell>{m.quantity}</TableCell>
-                                      <TableCell>{m.basicAmount}</TableCell>
-                                    </TableRow>
-                                  );
-                                })}
-                              </TableBody>
-                            </Table>
-                          </TableContainer>
-                        </Box>
-                      </Modal>
-                    </TableRow>
-                  );
-                })}
+                            <MoreHorizIcon style={{ color: "#555" }} />
+                          </IconButton>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
               </TableBody>
             </Table>
           </TableContainer>
+          <TablePagination
+            component="div"
+            count={maintenanceList?.length || 0}
+            page={page}
+            onPageChange={(_, newPage) => setPage(newPage)}
+            rowsPerPage={10}
+            rowsPerPageOptions={[10]}
+            style={{
+              position: "sticky",
+              bottom: 0,
+              backgroundColor: "#fff",
+              borderTop: "1px solid #e0e0e0",
+            }}
+          />
+          <Menu
+            anchorEl={anchorEl}
+            open={Boolean(anchorEl)}
+            onClose={() => {
+              setAnchorEl(null);
+              setMenuItem_(null);
+            }}
+            getContentAnchorEl={null}
+            anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+            transformOrigin={{ vertical: "top", horizontal: "center" }}
+            variant="menu"
+            autoFocus={false}
+            disableAutoFocusItem
+            MenuListProps={{ style: { paddingTop: 0, paddingBottom: 0 } }}
+          >
+            <MenuItem
+              onClick={() => {
+                const m = menuItem;
+                setAnchorEl(null);
+                setMenuItem_(null);
+                setDetailMaintenance(m);
+                setShowDetailModal(true);
+              }}
+              style={{ padding: "10px 20px" }}
+            >
+              <ListIcon
+                style={{ marginRight: 8, color: "#555" }}
+                fontSize="small"
+              />
+              View Details
+            </MenuItem>
+            <Divider />
+            <MenuItem
+              onClick={() => {
+                const m = menuItem;
+                setAnchorEl(null);
+                setMenuItem_(null);
+                exportToCsv(m);
+              }}
+              style={{ padding: "10px 20px" }}
+            >
+              <DownloadIcon
+                style={{ marginRight: 8, color: "#555" }}
+                fontSize="small"
+              />
+              Download
+            </MenuItem>
+            <Divider />
+            <MenuItem
+              onClick={() => {
+                const m = menuItem;
+                setAnchorEl(null);
+                setMenuItem_(null);
+                window.location.href = `#/app/carMaintenance/edit/${car._id}/${m._id}`;
+              }}
+              style={{ padding: "10px 20px" }}
+            >
+              <EditIcon
+                style={{ marginRight: 8, color: "#555" }}
+                fontSize="small"
+              />
+              Edit
+            </MenuItem>
+          </Menu>
         </Paper>
       )}
+
+      {/* Maintenance Details Modal */}
+      <Dialog
+        open={showDetailModal}
+        onClose={() => {
+          setShowDetailModal(false);
+          setDetailMaintenance(null);
+        }}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          <Box
+            display="flex"
+            justifyContent="space-between"
+            alignItems="center"
+          >
+            <Typography variant="h6">Maintenance Details</Typography>
+            <IconButton
+              size="small"
+              onClick={() => {
+                setShowDetailModal(false);
+                setDetailMaintenance(null);
+              }}
+            >
+              <ClearIcon />
+            </IconButton>
+          </Box>
+        </DialogTitle>
+        <DialogContent dividers>
+          {detailMaintenance && (
+            <>
+              <Grid container spacing={2}>
+                <Grid item xs={6}>
+                  <Typography variant="caption" color="textSecondary">
+                    Invoice Number
+                  </Typography>
+                  <Typography variant="body1">
+                    {displayValue(detailMaintenance.invoiceNumber)}
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography variant="caption" color="textSecondary">
+                    Date
+                  </Typography>
+                  <Typography variant="body1">
+                    {displayValue(displayDateFormate(detailMaintenance.date))}
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography variant="caption" color="textSecondary">
+                    Reading (in KM)
+                  </Typography>
+                  <Typography variant="body1">
+                    {displayValue(detailMaintenance.reading)}
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography variant="caption" color="textSecondary">
+                    Servicing Center
+                  </Typography>
+                  <Typography variant="body1">
+                    {displayValue(detailMaintenance.servicingCenterName)}
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography variant="caption" color="textSecondary">
+                    Payment Mode
+                  </Typography>
+                  <Typography variant="body1">
+                    {displayValue(detailMaintenance.paymentMode)}
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography variant="caption" color="textSecondary">
+                    Tax
+                  </Typography>
+                  <Typography variant="body1">
+                    CGST: {detailMaintenance.CGST}% | SGST:{" "}
+                    {detailMaintenance.SGST}%
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography variant="caption" color="textSecondary">
+                    Total Amount
+                  </Typography>
+                  <Typography variant="body1" style={{ fontWeight: 600 }}>
+                    {detailMaintenance.totalAmount != null
+                      ? `₹${detailMaintenance.totalAmount}`
+                      : "—"}
+                  </Typography>
+                </Grid>
+              </Grid>
+
+              {detailMaintenance.maintenances?.length > 0 && (
+                <Box mt={2}>
+                  <Divider style={{ marginBottom: 16 }} />
+                  <Typography
+                    variant="caption"
+                    color="textSecondary"
+                    style={{ marginBottom: 8, display: "block" }}
+                  >
+                    Service Items
+                  </Typography>
+                  <TableContainer>
+                    <Table size="small">
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>Sr. No</TableCell>
+                          <TableCell>Type</TableCell>
+                          <TableCell>Quantity</TableCell>
+                          <TableCell>Amount</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {detailMaintenance.maintenances.map((item, idx) => (
+                          <TableRow key={idx}>
+                            <TableCell>{idx + 1}</TableCell>
+                            <TableCell>{displayValue(item.type)}</TableCell>
+                            <TableCell>{displayValue(item.quantity)}</TableCell>
+                            <TableCell>
+                              {displayValue(item.basicAmount)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                </Box>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

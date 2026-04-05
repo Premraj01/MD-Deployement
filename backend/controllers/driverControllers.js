@@ -61,45 +61,39 @@ const authDriver = asyncHandler(async (req, res) => {
 //@access Public
 
 const getDrivers = asyncHandler(async (req, res) => {
-  const keyword = req.query.keyword
-    ? {
-        $or: [
-          { firstName: new RegExp(req.query.keyword, "i") },
-          { lastName: new RegExp(req.query.keyword, "i") },
-          { mobileNumber: new RegExp(req.query.keyword, "i") },
-        ],
-      }
-    : {};
+  const pageSize = Number(req.query.pageSize) || 10;
+  const page = Number(req.query.page) || 1;
 
-  const driversArr = await Driver.find({ ...keyword }).sort({ firstName: -1 });
-  let drivers = [];
+  const conditions = [{ isAdmin: false }];
 
-  if (driversArr) {
-    driversArr.map(async (d) => {
-      if (!d.isAdmin) {
-        cron.schedule("* * * * * *", async () => {
-          if (moment(Date.now()).diff(d.carReadingDate, "days") > 30) {
-            await Driver.findByIdAndUpdate(
-              { _id: d._id },
-              { monthlyTripReading: 0 }
-            );
-          }
-        });
-      }
+  if (req.query.keyword) {
+    conditions.push({
+      $or: [
+        { firstName: new RegExp(req.query.keyword, "i") },
+        { lastName: new RegExp(req.query.keyword, "i") },
+        { mobileNumber: new RegExp(req.query.keyword, "i") },
+      ],
     });
   }
 
-  if (driversArr) {
-    driversArr.map((d) => {
-      if (d.isAdmin === false) {
-        drivers.push(d);
-      }
-    });
-    res.json({ drivers });
-  } else {
-    res.status(404);
-    throw new Error("Drivers error..!");
+  if (req.query.status) {
+    conditions.push({ status: req.query.status });
   }
+
+  const filter = { $and: conditions };
+
+  const totalCount = await Driver.countDocuments(filter);
+  const drivers = await Driver.find(filter)
+    .sort({ firstName: -1 })
+    .limit(pageSize)
+    .skip(pageSize * (page - 1));
+
+  res.json({
+    drivers,
+    page,
+    pages: Math.ceil(totalCount / pageSize),
+    totalCount,
+  });
 });
 
 //@desc Fetch single driver
@@ -225,15 +219,13 @@ const updateDriver = asyncHandler(async (req, res) => {
     driver.status = status;
 
     const updatedDriver = await driver.save();
+    res.status(200).json(updatedDriver);
   } else {
     res.status(404).json({
       type: "Error",
       message: "Driver Not found..!!",
     });
   }
-
-  const createdDriver = await driver.save();
-  res.status(201).json(driver);
 });
 
 export { getDriverById, getDrivers, registerDriver, updateDriver, authDriver };
